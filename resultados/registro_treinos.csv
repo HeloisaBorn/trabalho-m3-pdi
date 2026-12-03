@@ -1,0 +1,20 @@
+data_hora,finalidade,modelo,entrada,amostras_treino,amostras_val,taxa_inicial,dropout,lote,paciencia,seed,epocas_max,epocas_rodadas,melhor_epoca,acc_val_melhor,parametros,tempo_s,tempo_por_epoca_s,backend,dispositivo,origem
+2026-11-28,"piloto CPU, BatchNorm momentum 0,99: fluxo do notebook com 10% dos dados",cnn_28,28x28x1,5400,600,0.001,0.3,128,5,42,2,2,2,0.1283,289066,21.7,10.85,torch,CPU,reconstruído
+2026-11-28,"piloto CPU, BatchNorm momentum 0,99: fluxo do notebook com 10% dos dados",cnn_56,56x56x1,5400,600,0.001,0.3,128,5,42,2,2,2,0.1133,289066,84.6,42.3,torch,CPU,reconstruído
+2026-11-28,"piloto CPU, BatchNorm momentum 0,99: diagnóstico da validação baixa (tempo não registrado)",cnn_28,28x28x1,10800,1200,0.001,0.3,128,5,42,6,6,6,0.7683,289066,,,torch,CPU,reconstruído
+2026-11-28,"piloto CPU, BatchNorm momentum 0,9: confirma a correção (tempo não registrado)",cnn_28,28x28x1,10800,1200,0.001,0.3,128,5,42,6,6,6,0.8933,289066,,,torch,CPU,reconstruído
+2026-11-29T01:58,"final v1 (taxa 0,001 e dropout 0,3 sem busca; substituído)",cnn_28,28x28x1,54000,6000,0.001,0.3,128,5,42,30,30,26,0.949,289066,313.1,10.44,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29T02:10,"final v1 (taxa 0,001 e dropout 0,3 sem busca; substituído)",cnn_56,56x56x1,54000,6000,0.001,0.3,128,5,42,30,30,27,0.944,289066,706.3,23.54,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.003,0.2,128,5,42,15,15,15,0.9436666369438171,289066,162.4,10.83,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.003,0.3,128,5,42,15,15,15,0.9424999952316284,289066,155.7,10.38,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.003,0.4,128,5,42,15,15,15,0.940666675567627,289066,154.6,10.31,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.001,0.2,128,5,42,15,15,13,0.9428333044052124,289066,155.1,10.34,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.001,0.3,128,5,42,15,15,15,0.9399999976158142,289066,154.6,10.31,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.001,0.4,128,5,42,15,15,14,0.9384999871253967,289066,154.2,10.28,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.0003,0.2,128,5,42,15,15,13,0.9313333630561829,289066,154.1,10.27,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.0003,0.3,128,5,42,15,15,13,0.9330000281333923,289066,154.7,10.31,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29,busca de hiperparâmetros (limite de 15 épocas),cnn_28,28x28x1,54000,6000,0.0003,0.4,128,5,42,15,15,14,0.92166668176651,289066,154.2,10.28,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29T11:51,final (hiperparâmetros da busca),cnn_28,28x28x1,54000,6000,0.003,0.2,128,5,42,30,23,18,0.9480000138282776,289066,236.4,10.28,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29T12:02,final (hiperparâmetros da busca),cnn_56,56x56x1,54000,6000,0.003,0.2,128,5,42,30,30,27,0.9476666450500488,289066,698.7,23.29,torch,NVIDIA GeForce RTX 4060,reconstruído
+2026-11-29T15:35:18,"piloto BatchNorm momentum 0,99: histórico em resultados/pilotos/momentum_0.99",cnn_28,28x28x1,10800,1200,0.001,0.3,128,5,42,6,6,6,0.6933333277702332,289066,15.8,2.64,torch,NVIDIA GeForce RTX 4060,automático
+2026-11-29T15:35:32,"piloto BatchNorm momentum 0,9: histórico em resultados/pilotos/momentum_0.9",cnn_28,28x28x1,10800,1200,0.001,0.3,128,5,42,6,6,5,0.8849999904632568,289066,14.4,2.4,torch,NVIDIA GeForce RTX 4060,automático
