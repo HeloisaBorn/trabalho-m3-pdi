@@ -1,2 +1,6 @@
 numpy
 opencv-python-headless
+keras>=3
+torch
+matplotlib
+python-pptx

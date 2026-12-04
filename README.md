@@ -25,3 +25,16 @@ x_val, y_val = preparar_conjunto(dados.validacao, tamanho)
 ```
 
 Prepare uma resolução por vez para reduzir o uso de memória. As imagens chegam em `float32`, com formato `(N, tamanho, tamanho, 1)` e ordem idêntica nas duas condições. Os rótulos vão de 0 a 9. Na avaliação, prepare `dados.teste` pela mesma função. Para a inferência, passe um lote `(1, 28, 28)` em `uint8`, já adaptado ao formato Fashion-MNIST, para `src.preprocessamento.preparar_imagens`.
+
+## Avaliar no teste e classificar uma imagem
+
+```sh
+python -m src.avaliacao --cpu                  # acurácia, McNemar, matrizes de confusão e figuras
+python -m src.inferencia foto.jpg --cpu        # qualquer foto, nos modelos 28×28 e 56×56
+python -m src.inferencia --teste 42 --cpu      # imagem 42 do teste oficial, com o rótulo real
+python -m src.inferencia --camera 0 --cpu      # extra: classificação ao vivo pela webcam
+```
+
+A avaliação grava as tabelas em `resultados/avaliacao/` (`metricas.json`, `comparacao.csv`, `metricas_por_classe.csv`, matrizes e predições) e as figuras em `resultados/figuras/`. A inferência abre uma janela com a imagem de entrada, a segmentação da peça, a entrada de cada modelo, a classe prevista com a confiança da predição e a acurácia de teste do modelo, e salva a figura em `resultados/inferencia/`. Use `--modelo 28` ou `--modelo 56` para um só modelo e `--inverter sim|nao` se a detecção automática do fundo errar. Para fotos, use fundo liso e a peça inteira no quadro.
+
+Sem `KERAS_BACKEND` definido e sem TensorFlow instalado, `src/__init__.py` escolhe o PyTorch. Os slides desta frente saem de `python apresentacao/gerar_parte_joao.py`, e os testes de `python -m unittest discover -s tests -v`.
