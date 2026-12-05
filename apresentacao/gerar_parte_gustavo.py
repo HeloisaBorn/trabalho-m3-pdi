@@ -67,9 +67,9 @@ def slide_arquitetura(prs, cfg):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     cabecalho(s, 'Uma CNN para as duas resoluções',
               f'Mesma rede e os mesmos {cfg[28]["parametros"]:,} parâmetros em 28×28 e 56×56'.replace(',', '.'))
-    etapas = [('Entrada', '1 canal', '28×28', '56×56'), ('Bloco 1', '32 filtros', '14×14', '28×28'),
-              ('Bloco 2', '64 filtros', '7×7', '14×14'), ('Bloco 3', '128 filtros', '3×3', '7×7'),
-              ('GAP', 'média por mapa', '128', '128'), ('Densa', 'softmax', '10 classes', '10 classes')]
+    etapas = [('Entrada', '1 canal', '28×28', '56×56'), ('Bloco 1', '64 filtros', '14×14', '28×28'),
+              ('Bloco 2', '128 filtros', '7×7', '14×14'), ('Bloco 3', '256 filtros', '3×3', '7×7'),
+              ('GAP', 'média por mapa', '256', '256'), ('Densa', 'softmax', '10 classes', '10 classes')]
     w, gap, y = 1.72, 0.37, 1.95
     for i, (nome, det, a, b) in enumerate(etapas):
         x = ESQ + i * (w + gap)
@@ -95,17 +95,18 @@ def slide_arquitetura(prs, cfg):
           [('Bloco = [Conv 3×3 → BatchNorm → ReLU] ×2 → MaxPool 2×2 → Dropout', {'tam': 18, 'negrito': True})],
           meio=True)
     texto(s, ESQ, 5.55, LARG, 1.6, [
-        'GAP faz a média de cada mapa, de qualquer tamanho: a camada densa recebe sempre 128 valores.',
+        'GAP faz a média de cada mapa, de qualquer tamanho: a camada densa recebe sempre 256 valores.',
         'Com Flatten, a imagem 4× maior teria 4× mais pesos: mudaria a capacidade, não só a resolução.',
         'Duas convoluções 3×3 cobrem 5×5 com menos pesos (18 contra 25) e uma ReLU a mais.',
     ], tam=17)
+    milhoes = br(cfg[28]['parametros'] / 1e6, 1)
     s.notes_slide.notes_text_frame.text = (
         'A pergunta do trabalho é se ampliar a imagem ajuda a CNN. Para responder isso, só a resolução pode mudar. '
-        'Por isso as duas versões usam exatamente a mesma rede, com os mesmos 289 mil parâmetros. '
-        'São três blocos convolucionais, com 32, 64 e 128 filtros; cada um tem duas convoluções 3 por 3 com BatchNorm '
+        f'Por isso as duas versões usam exatamente a mesma rede, com os mesmos {milhoes} milhão de parâmetros. '
+        'São três blocos convolucionais, com 64, 128 e 256 filtros; cada um tem duas convoluções 3 por 3 com BatchNorm '
         'e ReLU, um max pooling que divide o tamanho por 2 e dropout. Na linha de baixo estão os tamanhos dos mapas: '
         'em 28 a rede termina com 3 por 3, em 56 com 7 por 7. O que permite a mesma rede nos dois casos é o Global '
-        'Average Pooling: ele tira a média de cada um dos 128 mapas, então a camada final recebe sempre 128 números. '
+        'Average Pooling: ele tira a média de cada um dos 256 mapas, então a camada final recebe sempre 256 números. '
         'Se usássemos Flatten, a imagem maior teria quatro vezes mais pesos na camada densa e a comparação misturaria '
         'resolução com tamanho do modelo. Código: src/modelo.py, função criar_cnn.')
 
@@ -130,7 +131,8 @@ def slide_treino(prs, cfg):
         ('Validação: 6.000 imagens (10%), seed 42', {'tam': 16}),
         (f'Adam, lote {c["lote"]}, até {c["epocas_max"]} épocas', {'tam': 16}),
         ('Pesos da melhor época de validação', {'tam': 16}),
-        ('Early stopping (paciência 5), taxa ÷2', {'tam': 16}),
+        (f'Early stopping (paciência {c["paciencia"]}), taxa ÷2', {'tam': 16}),
+        ('Augmentation no treino: espelho e deslocamento', {'tam': 16}),
         ('GPU RTX 4060 · Keras 3 + PyTorch', {'tam': 16}),
     ])
     s.notes_slide.notes_text_frame.text = (
@@ -138,9 +140,10 @@ def slide_treino(prs, cfg):
         'porque é mais rápido, com até 15 épocas. O critério é a acurácia de validação, 10% do treino oficial separados '
         'com seed fixa. O teste nunca entra nessa escolha: ele fica para a avaliação do João Paulo. '
         f'A melhor combinação foi taxa {c["taxa_inicial"]:g} e dropout {br(c["dropout"], 1)}, e ela vale para as duas resoluções, '
-        'para manter as regras iguais. Depois cada modelo treina até 30 épocas; guardamos os pesos da melhor época de '
-        'validação, o early stopping para se não houver melhora em 5 épocas, e a taxa cai pela metade quando a perda '
-        'de validação estabiliza. Tudo roda em GPU; o arquivo .keras depois roda em CPU na demonstração.')
+        f'para manter as regras iguais. Depois cada modelo treina até {c["epocas_max"]} épocas; guardamos os pesos da melhor época de '
+        f'validação, o early stopping para se não houver melhora em {c["paciencia"]} épocas, e a taxa cai pela metade quando a perda '
+        'de validação estabiliza. No treino, cada lote recebe espelho horizontal e deslocamento aleatório de até 7% do '
+        'tamanho; isso reduziu o sobreajuste e, com a rede mais larga, subiu a validação de 94,5% para 95,4% no piloto. Tudo roda em GPU; o arquivo .keras depois roda em CPU na demonstração.')
 
 
 def slide_resultado(prs, cfg):
@@ -166,8 +169,8 @@ def slide_resultado(prs, cfg):
           tam=16, cor=SUAVE)
     s.notes_slide.notes_text_frame.text = (
         f'O resultado do treino: {br(a28)}% de validação sem upscaling e {br(a56)}% com upscaling bicúbico. '
-        'Nas curvas, as duas versões andam praticamente juntas. No fim o treino passa a validação em uns 3 pontos, '
-        'mas guardamos os pesos da melhor época de validação. A diferença entre as duas é pequena: com 6.000 imagens de validação o erro '
+        'Nas curvas, as duas versões andam praticamente juntas. O treino fica uns 2 pontos acima da validação, '
+        'e guardamos os pesos da melhor época de validação. A diferença entre as duas é pequena: com 6.000 imagens de validação o erro '
         'padrão é de cerca de 0,3 ponto e treinamos com uma seed só, então não dá para dizer que uma é melhor. '
         f'O que é claro é o custo: o treino em 56 levou {br(razao, 1)} vezes mais tempo, porque cada imagem tem 4 vezes mais pixels. '
         'Isso faz sentido: a interpolação bicúbica só estima pixels novos a partir dos vizinhos, não cria detalhe que '

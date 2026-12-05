@@ -8,10 +8,12 @@ Convenção de entrada: tensores float32 NxHxWxC já pré-processados (frente da
 Born); rótulos inteiros 0..n_classes-1.
 """
 import json
+import math
 import time
 from pathlib import Path
 
 import keras
+import numpy as np
 from keras import layers
 
 
@@ -50,6 +52,45 @@ def dispositivo():
     return 'desconhecido'
 
 
+def aumentar(x, rng, deslocamento=0.07):
+    """Data augmentation de um lote NxHxWxC: espelho horizontal e deslocamento inteiro por imagem.
+
+    O deslocamento máximo é relativo ao tamanho (7% = 2 px em 28, 4 px em 56), então
+    vale o mesmo nas duas resoluções. A borda que entra é preenchida com 0 (fundo).
+    Feito em NumPy, fora do modelo: o RandomTranslation do Keras com backend torch
+    levava ~280 ms por lote, e assim os .keras salvos não mudam para a inferência.
+    """
+    n, h, w = x.shape[:3]
+    k = max(1, round(deslocamento * h))
+    x = np.where(rng.random(n)[:, None, None, None] < 0.5, x[:, :, ::-1], x)
+    dy, dx = rng.integers(-k, k + 1, (2, n))
+    linhas = np.arange(h)[None, :] - dy[:, None]
+    colunas = np.arange(w)[None, :] - dx[:, None]
+    dentro = ((linhas >= 0) & (linhas < h))[:, :, None] & ((colunas >= 0) & (colunas < w))[:, None, :]
+    saida = x[np.arange(n)[:, None, None], np.clip(linhas, 0, h - 1)[:, :, None], np.clip(colunas, 0, w - 1)[:, None, :]]
+    return np.where(dentro[..., None], saida, 0).astype(x.dtype)
+
+
+class _LotesAumentados(keras.utils.PyDataset):
+    """Lotes de treino embaralhados a cada época, com aumentar() aplicado em cada lote."""
+
+    def __init__(self, x, y, lote, seed):
+        super().__init__()
+        self.x, self.y, self.lote = x, y, lote
+        self.rng = np.random.default_rng(seed)
+        self.ordem = self.rng.permutation(len(x))
+
+    def __len__(self):
+        return math.ceil(len(self.x) / self.lote)
+
+    def __getitem__(self, i):
+        idx = self.ordem[i * self.lote:(i + 1) * self.lote]
+        return aumentar(self.x[idx], self.rng), self.y[idx]
+
+    def on_epoch_end(self):
+        self.ordem = self.rng.permutation(len(self.x))
+
+
 def _validar_dados(modelo, x, y, nome):
     forma = tuple(modelo.input_shape[1:])
     if x.ndim != 4 or tuple(x.shape[1:]) != forma:
@@ -85,10 +126,11 @@ def registrar(config, caminho, finalidade, origem='automático'):
 
 
 def treinar(modelo, x_treino, y_treino, x_val, y_val, pasta_saida, epocas=30, lote=128,
-            taxa=1e-3, paciencia=5, seed=42, verbose=2, registro=None, finalidade=''):
+            taxa=1e-3, paciencia=5, seed=42, verbose=2, registro=None, finalidade='', aumento=False):
     """Treina com o mesmo protocolo nas duas condições e salva o melhor checkpoint.
 
     O melhor peso é escolhido pela acurácia de validação (nunca pelo teste).
+    aumento=True aplica aumentar() aos lotes de treino; a validação fica intacta.
     Grava em pasta_saida: <nome>.keras, <nome>_historico.csv e <nome>_config.json
     (seed, resolução, hiperparâmetros, tempo, melhor época e dispositivo), como
     combinado no planejamento. Se `registro` for um caminho de CSV, acrescenta
@@ -112,8 +154,10 @@ def treinar(modelo, x_treino, y_treino, x_val, y_val, pasta_saida, epocas=30, lo
         keras.callbacks.CSVLogger(pasta / f'{nome}_historico.csv'),
     ]
     inicio = time.perf_counter()
-    hist = modelo.fit(x_treino, y_treino, validation_data=(x_val, y_val), epochs=epocas,
-                      batch_size=lote, callbacks=callbacks, verbose=verbose)
+    entrada = ((_LotesAumentados(x_treino, y_treino, lote, seed),) if aumento
+               else (x_treino, y_treino))
+    hist = modelo.fit(*entrada, validation_data=(x_val, y_val), epochs=epocas,
+                      callbacks=callbacks, verbose=verbose, **({} if aumento else {'batch_size': lote}))
     acc_val = hist.history['val_accuracy']
     melhor = max(range(len(acc_val)), key=acc_val.__getitem__)
     tempo = time.perf_counter() - inicio
@@ -123,7 +167,7 @@ def treinar(modelo, x_treino, y_treino, x_val, y_val, pasta_saida, epocas=30, lo
         'epocas_max': epocas, 'epocas_rodadas': len(acc_val), 'melhor_epoca': melhor + 1,
         'acc_val_melhor': float(acc_val[melhor]), 'lote': lote, 'taxa_inicial': taxa,
         'dropout': next((l.rate for l in modelo.layers if isinstance(l, layers.Dropout)), 0.0),
-        'paciencia': paciencia, 'parametros': modelo.count_params(),
+        'paciencia': paciencia, 'parametros': modelo.count_params(), 'aumento': aumento,
         'tempo_s': round(tempo, 1), 'tempo_por_epoca_s': round(tempo / len(acc_val), 2),
         'backend': keras.backend.backend(), 'dispositivo': dispositivo(),
     }
