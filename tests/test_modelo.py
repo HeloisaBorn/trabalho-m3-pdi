@@ -11,7 +11,7 @@ from pathlib import Path
 import keras
 import numpy as np
 
-from src.modelo import criar_cnn, plotar_curvas, treinar
+from src.modelo import aumentar, criar_cnn, plotar_curvas, treinar
 
 
 class ModeloTests(unittest.TestCase):
@@ -25,6 +25,29 @@ class ModeloTests(unittest.TestCase):
             bns = [l for l in criar_cnn(28, momentum_bn=m).layers if isinstance(l, keras.layers.BatchNormalization)]
             self.assertEqual(len(bns), 6)
             self.assertTrue(all(l.momentum == m for l in bns))
+
+    def test_aumento_espelha_e_desloca_sem_perder_o_objeto(self):
+        # Um pixel aceso longe da borda: depois do augmentation continua um só pixel,
+        # a no máximo 2 px (7% de 28) do original ou do seu espelho.
+        for t, k in ((28, 2), (56, 4)):
+            x = np.zeros((200, t, t, 1), 'float32')
+            x[:, 10, 8] = 1
+            y = aumentar(x, np.random.default_rng(0))
+            self.assertEqual((y.shape, y.dtype), (x.shape, x.dtype))
+            np.testing.assert_array_equal(y.sum(axis=(1, 2, 3)), 1)
+            lin, col = np.nonzero(y[..., 0])[1:]
+            self.assertTrue(np.all(np.abs(lin - 10) <= k))
+            dist = np.minimum(np.abs(col - 8), np.abs(col - (t - 1 - 8)))
+            self.assertTrue(np.all(dist <= k))
+            self.assertTrue(np.any(np.abs(col - 8) > k))  # algumas imagens foram espelhadas
+            self.assertGreater(len(set(zip(lin, col))), 2 * k)  # deslocamentos variados
+
+    def test_treino_com_aumento(self):
+        x, y = np.random.rand(40, 28, 28, 1).astype('float32'), np.arange(40) % 10
+        with tempfile.TemporaryDirectory() as pasta:
+            cfg = treinar(criar_cnn(28), x, y, x, y, pasta, epocas=1, lote=16, verbose=0, aumento=True)
+            self.assertTrue(cfg['aumento'])
+            self.assertTrue((Path(pasta) / 'cnn_28.keras').exists())
 
     def test_saida_e_distribuicao(self):
         for t in (28, 56):

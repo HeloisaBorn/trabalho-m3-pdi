@@ -1,0 +1,25 @@
+{
+  "modelo": "cnn_28",
+  "entrada": [
+    28,
+    28,
+    1
+  ],
+  "seed": 42,
+  "amostras_treino": 54000,
+  "amostras_val": 6000,
+  "epocas_max": 40,
+  "epocas_rodadas": 40,
+  "melhor_epoca": 40,
+  "acc_val_melhor": 0.9473333358764648,
+  "lote": 128,
+  "taxa_inicial": 0.003,
+  "dropout": 0.2,
+  "paciencia": 8,
+  "parametros": 289066,
+  "aumento": true,
+  "tempo_s": 480.4,
+  "tempo_por_epoca_s": 12.01,
+  "backend": "torch",
+  "dispositivo": "NVIDIA GeForce RTX 4060"
+}

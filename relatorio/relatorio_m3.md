@@ -78,30 +78,44 @@ O enunciado pede que se compare o modelo com e sem *upscaling*. Para que a difer
 - os mesmos hiperparâmetros;
 - o mesmo protocolo de treino.
 
-A rede termina em *Global Average Pooling* (GAP), que calcula a média de cada mapa de ativação final, qualquer que seja o tamanho do mapa. Assim, a camada densa recebe sempre um vetor de 128 posições, e a rede tem 289.066 parâmetros tanto em 28 × 28 quanto em 56 × 56. Com uma camada `Flatten`, a camada densa ganharia mais pesos à medida que a imagem cresce, e a comparação misturaria resolução com capacidade do modelo.
+A rede termina em *Global Average Pooling* (GAP), que calcula a média de cada mapa de ativação final, qualquer que seja o tamanho do mapa. Assim, a camada densa recebe sempre um vetor de 256 posições, e a rede tem 1.149.514 parâmetros tanto em 28 × 28 quanto em 56 × 56. Com uma camada `Flatten`, a camada densa ganharia mais pesos à medida que a imagem cresce, e a comparação misturaria resolução com capacidade do modelo.
 
-A entrada é uma imagem em tons de cinza de H × W × 1. Em seguida vêm três blocos, com 32, 64 e 128 filtros. Cada bloco aplica duas vezes a sequência convolução 3 × 3 (*padding* `same`, sem viés), *Batch Normalization* e ReLU. Depois vêm *max pooling* 2 × 2 e *dropout*. Após o GAP, uma camada densa com *softmax* produz as probabilidades das 10 classes.
+A entrada é uma imagem em tons de cinza de H × W × 1. Em seguida vêm três blocos, com 64, 128 e 256 filtros. Cada bloco aplica duas vezes a sequência convolução 3 × 3 (*padding* `same`, sem viés), *Batch Normalization* e ReLU. Depois vêm *max pooling* 2 × 2 e *dropout*. Após o GAP, uma camada densa com *softmax* produz as probabilidades das 10 classes.
 
 Duas convoluções 3 × 3 em sequência cobrem uma região 5 × 5 com 18 pesos por canal, contra 25 de um núcleo 5 × 5, e ainda acrescentam uma não linearidade intermediária. O viés das convoluções é omitido porque o *Batch Normalization* seguinte já aprende um deslocamento. Os mapas finais têm 3 × 3 na entrada de 28 × 28 e 7 × 7 na de 56 × 56. Como os núcleos têm o mesmo tamanho nas duas resoluções, na imagem ampliada cada filtro cobre uma parte menor da peça.
+
+A primeira versão da rede tinha metade dos filtros (32, 64 e 128), 289.066 parâmetros e treinava sem *data augmentation*. Ela chegou a 94,80% de validação em 28 × 28, mas com sobreajuste: a acurácia de treino passava de 97,5%. Um piloto em 28 × 28, decidido só pela validação (`src/piloto_melhorias.py`), comparou três variantes com as mesmas regras:
+
+Tabela: Piloto de melhorias em 28 × 28 (até 40 épocas)
+
+| Variante | Parâmetros | Acurácia de treino | Acurácia de validação |
+|---|---|---|---|
+| Rede anterior | 289.066 | 98,08% | 94,47% |
+| Rede anterior com *augmentation* | 289.066 | 95,49% | 94,73% |
+| **Dobro de filtros e *augmentation*** | 1.149.514 | 97,21% | **95,37%** |
+
+O *augmentation* sozinho reduziu a distância entre treino e validação de 3,6 para 0,8 ponto, mas a rede menor não tinha capacidade para aproveitá-lo. Com o dobro de filtros, a validação subiu 0,9 ponto, e essa foi a configuração adotada.
 
 O *Batch Normalization* usa momentum 0,9 em vez do padrão 0,99. Num piloto com 10.800 imagens de treino, 1.200 de validação e 6 épocas, o padrão levou a acurácia de treino a 87,4%, enquanto a de validação ficou entre 10% e 16% nas três primeiras épocas. A validação usa médias móveis acumuladas durante o treino, e com momentum 0,99 essas médias levam centenas de passos para acompanhar os pesos. Com 0,9, a validação acompanhou o treino desde a primeira época: 76,8% contra 10,8%, no mesmo subconjunto.
 
 ## 3.4 Treinamento e busca de hiperparâmetros
 
-A perda é a entropia cruzada categórica, minimizada pelo Adam, com lotes de 128 imagens e no máximo 30 épocas. Três *callbacks* monitoram a validação:
+A perda é a entropia cruzada categórica, minimizada pelo Adam, com lotes de 128 imagens e no máximo 50 épocas. Três *callbacks* monitoram a validação:
 - `ModelCheckpoint` salva os pesos da época com maior acurácia de validação;
-- `EarlyStopping` (paciência 5) interrompe o treino quando essa acurácia para de melhorar;
-- `ReduceLROnPlateau` divide a taxa de aprendizado por 2 após 2 épocas sem queda da perda de validação.
+- `EarlyStopping` (paciência 8) interrompe o treino quando essa acurácia para de melhorar;
+- `ReduceLROnPlateau` divide a taxa de aprendizado por 2 após 4 épocas sem queda da perda de validação.
+
+Durante o treino, cada lote passa por *data augmentation*, sorteado imagem a imagem: espelho horizontal com probabilidade 1/2 e deslocamento inteiro de até 7% do lado em cada eixo (até 2 pixels em 28 × 28 e 4 pixels em 56 × 56), com a borda preenchida pela cor do fundo. Como o deslocamento é proporcional ao tamanho, as duas condições recebem a mesma transformação. A validação e o teste não passam por *augmentation*. As transformações são feitas em NumPy, fora do modelo: assim os arquivos `.keras` continuam sendo uma CNN comum, e a avaliação e a inferência não mudam.
 
 `keras.utils.set_random_seed(42)` fixa as seeds do Python, do NumPy e do *backend*. Cada execução grava o checkpoint (`.keras`), o histórico por época e um JSON com seed, resolução, hiperparâmetros, melhor época, tempo e dispositivo.
 
-A taxa de aprendizado inicial e o *dropout* foram escolhidos por busca em grade 3 × 3: taxa em {0,003; 0,001; 0,0003} e *dropout* em {0,2; 0,3; 0,4}. Cada combinação foi treinada em 28 × 28 por até 15 épocas, e o critério foi a maior acurácia de validação. A busca foi feita só em 28 × 28 porque custa menos da metade do tempo. A configuração escolhida foi aplicada às duas resoluções, para que nenhuma delas tivesse a vantagem de uma busca própria.
+A taxa de aprendizado inicial e o *dropout* foram escolhidos por busca em grade 3 × 3: taxa em {0,003; 0,001; 0,0003} e *dropout* em {0,2; 0,3; 0,4}. Cada combinação foi treinada em 28 × 28 por até 15 épocas, já com a rede final e o *augmentation*, e o critério foi a maior acurácia de validação. A busca foi feita só em 28 × 28 porque custa menos de um terço do tempo. A configuração escolhida foi aplicada às duas resoluções, para que nenhuma delas tivesse a vantagem de uma busca própria.
 
-A combinação vencedora foi taxa 0,003 com *dropout* 0,2, com 94,37% de validação (Figura 2). A taxa teve mais efeito que o *dropout*: com 0,0003, as acurácias ficaram entre 92,17% e 93,30%, e com 0,001 e 0,003, entre 93,85% e 94,37%. As diferenças entre as melhores combinações são de poucos décimos, comparáveis ao ruído de uma única seed.
+A combinação vencedora foi taxa 0,003 com *dropout* 0,3, com 94,17% de validação (Figura 2). Com 0,0003, as acurácias ficaram entre 92,47% e 93,78%; com 0,001, entre 93,35% e 94,13%; e com 0,003, entre 93,47% e 94,17%. As diferenças entre as melhores combinações são de poucos décimos, comparáveis ao ruído de uma única seed.
 
 ![Acurácia de validação na busca de hiperparâmetros (28 × 28, até 15 épocas)|9](../resultados/figuras/busca_hiperparametros.png)
 
-O treino foi feito numa GPU NVIDIA GeForce RTX 4060 (8 GB), com Keras 3.15.1 sobre PyTorch 2.15.0 e Python 3.14.5. O formato `.keras` não depende do *backend*, e os modelos foram carregados em CPU na avaliação e na inferência. No total, contando pilotos, busca e versões finais, a rede foi treinada 19 vezes, somando 276 épocas e cerca de 58 minutos de treino.
+O treino foi feito numa GPU NVIDIA GeForce RTX 4060 (8 GB), com Keras 3.15.1 sobre PyTorch 2.15.0 e Python 3.14.5. O formato `.keras` não depende do *backend*, e os modelos foram carregados em CPU na avaliação e na inferência. No total, contando pilotos, buscas e versões finais, a rede foi treinada 33 vezes, somando 623 épocas e cerca de 2 h 56 min de treino.
 
 ## 3.5 Avaliação no conjunto de teste
 
@@ -150,10 +164,11 @@ python -m src.inferencia --camera 0 --cpu  # webcam ao vivo (extra)
 
 ## 3.7 Verificação
 
-O código tem 13 testes automatizados (`python -m unittest discover -s tests`), e todos passam:
+O código tem 15 testes automatizados (`python -m unittest discover -s tests`), e todos passam:
 - confirmam que as duas resoluções têm o mesmo número de parâmetros e que a saída da rede é uma distribuição de probabilidade;
 - confirmam que entradas incompatíveis são rejeitadas no treino;
 - treinam a rede num problema sintético e recarregam o checkpoint salvo;
+- conferem o *data augmentation*: o objeto nunca some, o deslocamento respeita o limite de cada resolução e há espelhos e deslocamentos variados;
 - conferem as métricas e o p-valor de McNemar em exemplos calculados à mão;
 - verificam a adaptação de imagens: fundo claro e escuro, transparência, 16 bits e caminhos com acentos.
 
@@ -180,14 +195,14 @@ def preparar_imagens(imagens, tamanho=28):
 ```python
 entrada = keras.Input((tamanho, tamanho, canais))
 x = entrada
-for f in filtros:                       # (32, 64, 128)
+for f in filtros:                       # (64, 128, 256)
     for _ in range(2):
         x = layers.Conv2D(f, 3, padding='same', use_bias=False)(x)
         x = layers.BatchNormalization(momentum=0.9)(x)
         x = layers.ReLU()(x)
     x = layers.MaxPooling2D()(x)
     x = layers.Dropout(dropout)(x)
-x = layers.GlobalAveragePooling2D()(x)  # mesmo vetor de 128 para 28x28 e 56x56
+x = layers.GlobalAveragePooling2D()(x)  # mesmo vetor de 256 para 28x28 e 56x56
 saida = layers.Dense(n_classes, activation='softmax')(x)
 ```
 
@@ -200,8 +215,16 @@ callbacks = [
     keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=max(1, paciencia // 2)),
     keras.callbacks.CSVLogger(pasta / f'{nome}_historico.csv'),
 ]
-hist = modelo.fit(x_treino, y_treino, validation_data=(x_val, y_val), epochs=epocas,
-                  batch_size=lote, callbacks=callbacks)
+hist = modelo.fit(_LotesAumentados(x_treino, y_treino, lote, seed),   # augmentation só no treino
+                  validation_data=(x_val, y_val), epochs=epocas, callbacks=callbacks)
+```
+
+**Data augmentation de cada lote de treino** (`src/modelo.py`, função `aumentar`):
+
+```python
+k = max(1, round(deslocamento * h))     # 7% do lado: 2 px em 28x28, 4 px em 56x56
+x = np.where(rng.random(n)[:, None, None, None] < 0.5, x[:, :, ::-1], x)   # espelho
+dy, dx = rng.integers(-k, k + 1, (2, n))                                   # deslocamento
 ```
 
 **Teste exato de McNemar** (`src/avaliacao.py`):
@@ -241,14 +264,14 @@ Tabela: Resultados do treinamento nas duas condições
 
 | Condição | Entrada | Parâmetros | Épocas | Melhor época | Acurácia de validação | Tempo total | Tempo por época |
 |---|---|---|---|---|---|---|---|
-| Sem *upscaling* | 28 × 28 | 289.066 | 23 | 18 | **94,80%** | 236 s | 10,3 s |
-| Com *upscaling* (bicúbica) | 56 × 56 | 289.066 | 30 | 27 | **94,77%** | 699 s | 23,3 s |
+| Sem *upscaling* | 28 × 28 | 1.149.514 | 50 | 47 | **95,25%** | 797 s | 15,9 s |
+| Com *upscaling* (bicúbica) | 56 × 56 | 1.149.514 | 50 | 42 | **95,30%** | 2.559 s | 51,2 s |
 
-As curvas de aprendizagem (Figura 4) mostram as duas condições com comportamento muito parecido. A perda cai rapidamente nas primeiras 5 épocas, e a acurácia de validação passa de 90% na 4ª época em 28 × 28 e na 5ª em 56 × 56. No fim, a acurácia de treino passa de 97,5% enquanto a de validação fica em 94,8%. Como os pesos salvos são os da melhor época de validação, o sobreajuste das épocas seguintes não chega ao modelo entregue.
+As curvas de aprendizagem (Figura 4) mostram as duas condições com comportamento muito parecido. A acurácia de validação passa de 90% na 4ª época nas duas resoluções. Os dois treinos foram até o limite de 50 épocas, mas nas últimas 10 a validação variou menos de 0,3 ponto. Na melhor época, a acurácia de treino fica cerca de 1,8 ponto acima da de validação, contra cerca de 3 pontos na primeira versão, sem *augmentation*. Como os pesos salvos são os da melhor época de validação, o sobreajuste das épocas seguintes não chega ao modelo entregue.
 
 ![Curvas de perda e acurácia de treino (tracejado) e validação (contínuo) nas duas resoluções|16](../resultados/figuras/curvas_treino.png)
 
-Cada época em 56 × 56 levou 2,3 vezes mais tempo, porque cada imagem tem 4 vezes mais pixels. Somando o fim antecipado do treino de 28 × 28, o tempo total foi 3,0 vezes maior.
+Cada época em 56 × 56 levou 3,2 vezes mais tempo, porque cada imagem tem 4 vezes mais pixels: o treino completo levou 43 minutos, contra 13 minutos em 28 × 28. Em relação à primeira versão da rede, a validação subiu 0,45 ponto em 28 × 28 e 0,53 ponto em 56 × 56.
 
 ## 5.2 Acurácia no conjunto de teste
 
@@ -261,7 +284,7 @@ Tabela: Acurácia no conjunto de teste oficial (10.000 imagens)
 
 As duas versões superam com folga os 80% exigidos pelo enunciado. A acurácia de teste ficou cerca de 0,7 a 0,9 ponto abaixo da validação, uma queda pequena e esperada. A validação também foi usada para escolher a época e os hiperparâmetros, então tende a ser um pouco otimista.
 
-O modelo com *upscaling* acertou 22 imagens a mais, uma diferença de +0,22 ponto percentual. A Tabela 5 detalha a concordância entre os modelos.
+O modelo com *upscaling* acertou 22 imagens a mais, uma diferença de +0,22 ponto percentual. A Tabela 6 detalha a concordância entre os modelos.
 
 Tabela: Concordância entre os dois modelos no teste
 
@@ -322,7 +345,7 @@ A perda vem principalmente de partes escuras da peça, como solas e estampas, qu
 
 ## 5.5 Testes com fotos reais e webcam
 
-Além das fotos simuladas, a inferência foi testada com duas fotos e com a webcam, em CPU (Tabela 7). A primeira foto é uma camiseta preta fotografada com o celular sobre uma cama. A segunda é uma foto de produto de um tênis, obtida na internet, sobre fundo branco.
+Além das fotos simuladas, a inferência foi testada com duas fotos e com a webcam, em CPU (Tabela 8). A primeira foto é uma camiseta preta fotografada com o celular sobre uma cama. A segunda é uma foto de produto de um tênis, obtida na internet, sobre fundo branco.
 
 Na webcam foram mostrados um tênis sobre uma cadeira de tela e, para testar um objeto fora das classes, uma chave de carro sobre uma mesa. Cada objeto teve três capturas.
 
