@@ -194,8 +194,8 @@ def slide_webcam(prs):
     cabecalho(s, 'Webcam ao vivo (extra)', 'Peças reais são reconhecidas; objetos fora das 10 classes também ganham uma classe')
     w = (LARG - 0.4) / 2
     for i, (arquivo, legenda, cor) in enumerate([
-            ('webcam_tenis.png', 'Tênis: acerto nas 3 capturas, confiança acima de 93%', DESTAQUE),
-            ('webcam_chave.png', 'Chave de carro: pulôver, casaco ou bolsa (até 95,3%)', TEXTO)]):
+            ('webcam_tenis.png', 'Tênis: acerto nas 3 capturas, nos dois modelos', DESTAQUE),
+            ('webcam_chave.png', 'Chave de carro: vestido ou bolsa (até 98,4%)', TEXTO)]):
         x = ESQ + i * (w + 0.4)
         imagem = RES / 'inferencia' / arquivo
         if imagem.exists():
@@ -210,11 +210,13 @@ def slide_webcam(prs):
           tam=14, cor=SUAVE)
     s.notes_slide.notes_text_frame.text = (
         'Este é o extra da webcam: cada quadro é classificado ao vivo, só dentro do quadrado verde. O tênis foi '
-        'reconhecido nas três capturas, mesmo com o fundo de tela da cadeira. Também testamos uma chave de carro, '
-        'que não é nenhuma das 10 classes. A rede sempre responde uma delas, porque o softmax divide a probabilidade '
-        'só entre as classes que ela conhece; ela disse pulôver, casaco e até bolsa com 95% de confiança. Ou seja, a '
+        'reconhecido nas três capturas, mesmo com o fundo de tela da cadeira; o modelo 56 ficou acima de 99%. Também testamos '
+        'uma chave de carro, que não é nenhuma das 10 classes. A rede sempre responde uma delas, porque o softmax divide a '
+        'probabilidade só entre as classes que ela conhece: o modelo 28 disse vestido e o 56 disse bolsa, com até 98% de '
+        'confiança. Ou seja, a '
         'confiança não detecta objeto desconhecido; para isso seria preciso um limiar ou uma classe extra. '
-        'Outro cuidado: a peça precisa caber inteira no quadrado, senão o recorte muda a forma dela.')
+        'Outro cuidado: a peça precisa caber inteira no quadrado, senão o recorte muda a forma dela. Essas capturas foram '
+        'feitas com a primeira versão da rede; para os modelos atuais, reclassificamos o quadrado recortado das figuras salvas.')
 
 
 def main():
