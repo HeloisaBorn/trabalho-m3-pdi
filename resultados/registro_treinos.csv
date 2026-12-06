@@ -32,3 +32,7 @@ data_hora,finalidade,modelo,entrada,amostras_treino,amostras_val,taxa_inicial,dr
 2026-12-04T00:57:53,"busca de hiperparâmetros (64-128-256 filtros, augmentation)",cnn_28,28x28x1,54000,6000,0.0003,0.4,128,5,42,15,15,13,0.9246666431427002,1149514,239.6,15.97,torch,NVIDIA GeForce RTX 4060,automático
 2026-12-04T01:11:10,"final v2 (64-128-256 filtros, augmentation)",cnn_28,28x28x1,54000,6000,0.003,0.3,128,8,42,50,50,47,0.9524999856948853,1149514,797.0,15.94,torch,NVIDIA GeForce RTX 4060,automático
 2026-12-04T01:53:50,"final v2 (64-128-256 filtros, augmentation)",cnn_56,56x56x1,54000,6000,0.003,0.3,128,8,42,50,50,42,0.953000009059906,1149514,2559.1,51.18,torch,NVIDIA GeForce RTX 4060,automático
+2026-12-06T01:48:19,variação entre seeds (seed 43),cnn_28,28x28x1,54000,6000,0.003,0.3,128,8,43,50,41,33,0.9520000219345093,1149514,676.0,16.49,torch,NVIDIA GeForce RTX 4060,automático
+2026-12-06T02:15:52,variação entre seeds (seed 43),cnn_56,56x56x1,54000,6000,0.003,0.3,128,8,43,50,32,24,0.9490000009536743,1149514,1650.5,51.58,torch,NVIDIA GeForce RTX 4060,automático
+2026-12-06T02:26:18,variação entre seeds (seed 44),cnn_28,28x28x1,54000,6000,0.003,0.3,128,8,44,50,39,31,0.9524999856948853,1149514,623.6,15.99,torch,NVIDIA GeForce RTX 4060,automático
+2026-12-06T02:58:59,variação entre seeds (seed 44),cnn_56,56x56x1,54000,6000,0.003,0.3,128,8,44,50,37,29,0.9509999752044678,1149514,1959.5,52.96,torch,NVIDIA GeForce RTX 4060,automático

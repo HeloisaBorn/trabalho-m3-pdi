@@ -50,7 +50,7 @@ A escolha dos pesos nunca usa o teste. `keras.utils.set_random_seed(42)` fixa as
 
 **Ambiente.** O treino foi feito na GPU NVIDIA GeForce RTX 4060 (8 GB), com Keras 3.15.1 sobre PyTorch 2.15.0 (CUDA 13.2) e Python 3.14.5. O mesmo notebook (`notebooks/treino_cnn.ipynb`) roda no Google Colab, onde o Keras usa o TensorFlow. O formato `.keras` não depende do *backend*, então os modelos podem ser carregados em CPU na inferência.
 
-**Registro dos treinos.** Cada execução de treino com dados reais acrescenta uma linha a `resultados/registro_treinos.csv`, com data, finalidade, hiperparâmetros, épocas, acurácia de validação, tempo e dispositivo. As execuções feitas antes do registro automático foram reconstruídas a partir dos arquivos de resultado e marcadas como tal. No total, a rede foi treinada 33 vezes, somando 623 épocas e cerca de 2 h 56 min de treino, quase todo em GPU.
+**Registro dos treinos.** Cada execução de treino com dados reais acrescenta uma linha a `resultados/registro_treinos.csv`, com data, finalidade, hiperparâmetros, épocas, acurácia de validação, tempo e dispositivo. As execuções feitas antes do registro automático foram reconstruídas a partir dos arquivos de resultado e marcadas como tal. No total, a rede foi treinada 37 vezes, somando 772 épocas e cerca de 4 h 17 min de treino, quase todo em GPU.
 
 | Etapa | Execuções | Épocas | Tempo de treino | Dispositivo |
 |---|---|---|---|---|
@@ -62,7 +62,8 @@ A escolha dos pesos nunca usa o teste. `keras.utils.set_random_seed(42)` fixa as
 | Piloto de melhorias (*augmentation* e largura) | 3 | 112 | 1.452 s | RTX 4060 |
 | Busca de hiperparâmetros (rede final, com *augmentation*) | 9 | 135 | 2.233 s | RTX 4060 |
 | **Versão final (rede 64-128-256, com *augmentation*)** | 2 | 100 | 3.356 s | RTX 4060 |
-| **Total** | **33** | **623** | **10.531 s*** | |
+| Variação entre seeds (seeds 43 e 44, rede final) | 4 | 149 | 4.910 s | RTX 4060 |
+| **Total** | **37** | **772** | **15.441 s*** | |
 
 \* Duas execuções piloto não tiveram o tempo medido. Os treinos sintéticos dos testes unitários não entram na conta.
 
@@ -118,11 +119,22 @@ Os dois treinos foram até o limite de 50 épocas, mas nas últimas 10 épocas a
 
 O sobreajuste diminuiu em relação à versão anterior. Na melhor época, a acurácia de treino fica cerca de 1,8 ponto acima da de validação, contra cerca de 3 pontos antes, mesmo com uma rede quatro vezes maior. Parte dessa diferença vem de a acurácia de treino ser medida com *dropout* e *augmentation* ativos. A perda de validação termina em 0,157 em 28 × 28 e 0,148 em 56 × 56.
 
-Na validação, as duas condições ficaram **empatadas**: 95,25% sem upscaling e 95,30% com upscaling bicúbico. São 0,05 ponto percentual, ou 3 imagens em 6.000. O erro padrão de uma acurácia de 95% em 6.000 amostras é de cerca de 0,28 ponto, e cada condição teve uma única seed.
+Na validação, as duas condições ficaram **empatadas**: 95,25% sem upscaling e 95,30% com upscaling bicúbico. São 0,05 ponto percentual, ou 3 imagens em 6.000. O erro padrão de uma acurácia de 95% em 6.000 amostras é de cerca de 0,28 ponto.
 
 Esse resultado é esperado. A interpolação bicúbica estima os novos pixels a partir dos vizinhos e não acrescenta informação à imagem. Com a mesma arquitetura, cada filtro passa a cobrir uma parte menor da imagem.
 
 O custo, por outro lado, é claro. Cada época em 56 × 56 levou 3,2 vezes mais tempo, já que cada imagem tem 4 vezes mais pixels, e o treino completo levou 43 minutos, contra 13 minutos em 28 × 28. A acurácia no conjunto de teste e a análise por classe estão na seção de avaliação.
+
+**Variação entre seeds.** Para separar o efeito da resolução da variação do próprio treino, o treino final foi repetido com as seeds 43 e 44 (`python -m src.treinar_seeds`), sem mudar mais nada. A seed muda os pesos iniciais, a ordem dos lotes, o *augmentation* e o *dropout*. Os modelos entregues continuam sendo os da seed 42. A diferença é sempre 56 × 56 menos 28 × 28, pareada por seed, com intervalo de 95% pela distribuição t com 2 graus de liberdade; o McNemar usa o teste, com correção de Bonferroni (0,05 / 3 ≈ 0,017).
+
+| Seed | Validação 28 | Validação 56 | Teste 28 | Teste 56 | McNemar b / c | p |
+|---|---|---|---|---|---|---|
+| 42 | 95,25% | 95,30% | 94,83% | 94,78% | 151 / 146 | 0,82 |
+| 43 | 95,20% | 94,90% | 94,45% | 94,06% | 198 / 159 | 0,044 |
+| 44 | 95,25% | 95,10% | 94,49% | 94,57% | 144 / 152 | 0,68 |
+| **Média (desvio)** | 95,23% (0,03) | 95,10% (0,20) | 94,59% (0,21) | 94,47% (0,37) | | |
+
+A diferença média foi de −0,13 ponto na validação (IC 95% de −0,57 a +0,30) e −0,12 ponto no teste (IC 95% de −0,72 a +0,48). Os dois intervalos contêm o zero, e nenhum McNemar passa na correção de Bonferroni. O único p-valor abaixo de 0,05 (seed 43, em que o treino em 56 × 56 parou na 32ª época) favorece a resolução original. A variação entre seeds, de 0,2 a 0,4 ponto no teste, é do tamanho da diferença entre as condições. Em média, o treino levou 699 s em 28 × 28 e 2.056 s em 56 × 56, 2,9 vezes mais. Os resultados estão em `resultados/seeds/`.
 
 **Melhorias a partir da primeira versão.** A rede anterior (32, 64 e 128 filtros, sem *augmentation*) tinha chegado a 94,80% de validação em 28 × 28 e 94,77% em 56 × 56. As curvas mostravam sobreajuste: a acurácia de treino passava de 97,5% enquanto a de validação parava perto de 94,7% desde a 15ª época. Para atacar isso, três variantes foram comparadas em 28 × 28 com as mesmas regras (taxa 0,003, *dropout* 0,2, até 40 épocas, paciência 8). A escolha usou só a validação (`python -m src.piloto_melhorias`, históricos em `resultados/pilotos/melhorias/`):
 
@@ -135,7 +147,7 @@ O custo, por outro lado, é claro. Cada época em 56 × 56 levou 3,2 vezes mais 
 O *augmentation* sozinho reduziu a distância entre treino e validação de 3,6 para 0,8 ponto, mas subiu a validação só 0,26 ponto: a rede menor passou a não ter capacidade para aprender as variações. Com o dobro de filtros, a validação subiu 0,9 ponto. Na versão final, depois da nova busca, a validação subiu 0,45 ponto em 28 × 28 e 0,53 ponto em 56 × 56 em relação à versão anterior.
 
 **Limitações.**
-- Houve uma única execução por condição, sem média entre seeds.
+- Foram só três seeds por condição, o que deixa o intervalo da diferença em cerca de ±0,5 ponto.
 - A busca usou no máximo 15 épocas, enquanto o treino final usou até 50. No treino final, a validação estava em 92,78% (28 × 28) na 15ª época e ainda subiu mais de 2 pontos depois, então a busca compara as combinações antes de elas convergirem. O piloto, com 40 épocas, chegou a 95,37% com *dropout* 0,2, e a busca escolheu 0,3; essas diferenças ficam dentro do ruído de uma seed.
 - A busca foi feita só em 28 × 28.
 - O upscaling avaliado foi apenas o bicúbico. Uma técnica de super-resolução aprendida, como os modelos do módulo `dnn_superres` da OpenCV citados no enunciado, poderia levar a um resultado diferente.

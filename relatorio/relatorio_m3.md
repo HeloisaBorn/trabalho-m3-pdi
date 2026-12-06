@@ -20,14 +20,11 @@ O enunciado também exige exibir a imagem usada na inferência junto com a acur�
 
 # 2 CONTEXTO DA APLICAÇÃO
 
-O tamanho das imagens é um problema recorrente em visão computacional. Imagens de baixa resolução podem esconder detalhes necessários para a análise, tanto por algoritmos quanto por pessoas, em áreas como segurança, medicina, vigilância e condução autônoma. O *upscaling* aumenta o número de pixels da imagem e é uma das alternativas para tentar dar uma base mais detalhada aos modelos.
+Muita imagem chega ao computador com pouca resolução, como o quadro de uma câmera de segurança ou o recorte de um objeto distante. O *upscaling* aumenta o número de pixels e costuma ser a primeira ideia para dar mais detalhe a um modelo.
 
-Uma pergunta importante, porém, é se o *upscaling* acrescenta informação útil a uma CNN ou apenas aumenta o custo de processamento. Para respondê-la, o grupo treinou a mesma CNN em duas condições, que diferem só na resolução de entrada. A primeira usa as imagens originais de 28 × 28 pixels. A segunda usa as mesmas imagens ampliadas para 56 × 56 por interpolação bicúbica.
+Falta saber se esses pixels a mais ajudam uma CNN ou só deixam o processamento mais caro. Para testar isso, o grupo treinou a mesma CNN em duas condições que diferem só na resolução de entrada: as imagens originais, de 28 × 28 pixels, e as mesmas imagens ampliadas para 56 × 56 por interpolação bicúbica.
 
-A base escolhida foi o **Fashion-MNIST** (XIAO; RASUL; VOLLGRAF, 2017). Ela tem 70.000 imagens em tons de cinza de peças de vestuário da loja Zalando, com 28 × 28 pixels e dez classes equilibradas: camiseta, calça, pulôver, vestido, casaco, sandália, camisa, tênis, bolsa e bota. A base foi escolhida por três motivos:
-- a resolução de 28 × 28 é baixa o bastante para que o *upscaling* faça sentido e o treino em 56 × 56 continue viável;
-- as classes são objetos comuns, que podem ser fotografados na apresentação ou mostrados à câmera;
-- a base é conhecida, o que permite comparar a acurácia obtida com a da literatura.
+A base escolhida foi o Fashion-MNIST (XIAO; RASUL; VOLLGRAF, 2017). São 70.000 imagens em tons de cinza de peças de vestuário da loja Zalando, com 28 × 28 pixels e dez classes equilibradas: camiseta, calça, pulôver, vestido, casaco, sandália, camisa, tênis, bolsa e bota. Com 28 × 28 pixels, ampliar a imagem faz sentido e o treino em 56 × 56 ainda cabe numa GPU comum. As classes também são objetos do dia a dia, fáceis de fotografar ou mostrar à câmera na apresentação, e a base é conhecida o bastante para comparar a acurácia com a da literatura.
 
 # 3 DESENVOLVIMENTO
 
@@ -49,11 +46,11 @@ A validação serve para escolher hiperparâmetros e a melhor época de treino. 
 
 ## 3.2 Pré-processamento e upscaling
 
-As intensidades de 8 bits são convertidas para `float32` e divididas por 255. Essa normalização coloca as entradas originais em [0, 1] e aplica a mesma escala a todas as divisões. Ela não depende de estatísticas do teste, mantém a relação entre os níveis de intensidade e deixa as entradas numa faixa adequada para o otimizador.
+As intensidades de 8 bits são convertidas para `float32` e divididas por 255. Essa normalização coloca as entradas originais em [0, 1] e aplica a mesma escala a todas as divisões. Ela não usa nenhuma estatística do teste e deixa as entradas numa faixa confortável para o otimizador, sem mudar a relação entre os níveis de cinza.
 
-A condição de referência mantém 28 × 28 pixels. Na condição com *upscaling*, a interpolação bicúbica da OpenCV (`cv2.INTER_CUBIC`) dobra as duas dimensões depois da normalização, produzindo imagens de 56 × 56. A bicúbica foi escolhida porque estima cada pixel novo a partir de uma vizinhança 4 × 4 e produz bordas mais suaves que a interpolação bilinear ou por vizinho mais próximo.
+A condição de referência mantém 28 × 28 pixels. Na condição com *upscaling*, a interpolação bicúbica da OpenCV (`cv2.INTER_CUBIC`) dobra as duas dimensões depois da normalização, e as imagens passam a ter 56 × 56. A bicúbica foi escolhida porque estima cada pixel novo a partir de uma vizinhança 4 × 4 e produz bordas mais suaves que a interpolação bilinear ou por vizinho mais próximo.
 
-O aumento foi mantido moderado, como o enunciado recomenda, porque o fator 2 já quadruplica o número de pixels e o custo do treino. A bicúbica pode extrapolar [0, 1] perto de transições de intensidade. Esses valores são preservados na entrada da rede, e o recorte para [0, 1] é usado apenas para exibir as figuras. A Figura 1 compara as duas versões de uma imagem de cada classe.
+O fator ficou em 2, como o enunciado recomenda: só isso já quadruplica o número de pixels e o custo do treino. A bicúbica pode extrapolar [0, 1] perto de transições de intensidade. Esses valores são preservados na entrada da rede, e o recorte para [0, 1] é usado apenas para exibir as figuras. A Figura 1 compara as duas versões de uma imagem de cada classe.
 
 ![Imagens de treino, uma por classe: originais com pixels replicados (acima) e ampliadas pela interpolação bicúbica para 56 × 56 (abaixo)|16](../resultados/exemplos_upscaling.png)
 
@@ -73,16 +70,13 @@ Tabela: Pré-processamentos aplicados e justificativa
 
 ## 3.3 Arquitetura da CNN
 
-O enunciado pede que se compare o modelo com e sem *upscaling*. Para que a diferença de acurácia venha apenas da resolução da entrada, as duas condições usam:
-- a mesma arquitetura e o mesmo número de parâmetros;
-- os mesmos hiperparâmetros;
-- o mesmo protocolo de treino.
+O enunciado pede que se compare o modelo com e sem *upscaling*. Para que a diferença de acurácia venha só da resolução da entrada, as duas condições usam a mesma arquitetura, com o mesmo número de parâmetros, e o mesmo protocolo de treino, hiperparâmetros incluídos.
 
 A rede termina em *Global Average Pooling* (GAP), que calcula a média de cada mapa de ativação final, qualquer que seja o tamanho do mapa. Assim, a camada densa recebe sempre um vetor de 256 posições, e a rede tem 1.149.514 parâmetros tanto em 28 × 28 quanto em 56 × 56. Com uma camada `Flatten`, a camada densa ganharia mais pesos à medida que a imagem cresce, e a comparação misturaria resolução com capacidade do modelo.
 
 A entrada é uma imagem em tons de cinza de H × W × 1. Em seguida vêm três blocos, com 64, 128 e 256 filtros. Cada bloco aplica duas vezes a sequência convolução 3 × 3 (*padding* `same`, sem viés), *Batch Normalization* e ReLU. Depois vêm *max pooling* 2 × 2 e *dropout*. Após o GAP, uma camada densa com *softmax* produz as probabilidades das 10 classes.
 
-Duas convoluções 3 × 3 em sequência cobrem uma região 5 × 5 com 18 pesos por canal, contra 25 de um núcleo 5 × 5, e ainda acrescentam uma não linearidade intermediária. O viés das convoluções é omitido porque o *Batch Normalization* seguinte já aprende um deslocamento. Os mapas finais têm 3 × 3 na entrada de 28 × 28 e 7 × 7 na de 56 × 56. Como os núcleos têm o mesmo tamanho nas duas resoluções, na imagem ampliada cada filtro cobre uma parte menor da peça.
+Duas convoluções 3 × 3 em sequência cobrem uma região 5 × 5 com 18 pesos por canal, contra 25 de um núcleo 5 × 5, e ainda ganham uma não linearidade no meio. O viés das convoluções é omitido porque o *Batch Normalization* seguinte já aprende um deslocamento. Os mapas finais têm 3 × 3 na entrada de 28 × 28 e 7 × 7 na de 56 × 56. Como os núcleos têm o mesmo tamanho nas duas resoluções, na imagem ampliada cada filtro cobre uma parte menor da peça.
 
 A primeira versão da rede tinha metade dos filtros (32, 64 e 128), 289.066 parâmetros e treinava sem *data augmentation*. Ela chegou a 94,80% de validação em 28 × 28, mas com sobreajuste: a acurácia de treino passava de 97,5%. Um piloto em 28 × 28, decidido só pela validação (`src/piloto_melhorias.py`), comparou três variantes com as mesmas regras:
 
@@ -109,13 +103,18 @@ Durante o treino, cada lote passa por *data augmentation*, sorteado imagem a ima
 
 `keras.utils.set_random_seed(42)` fixa as seeds do Python, do NumPy e do *backend*. Cada execução grava o checkpoint (`.keras`), o histórico por época e um JSON com seed, resolução, hiperparâmetros, melhor época, tempo e dispositivo.
 
+Uma única seed não separa o efeito da resolução da variação natural do treino, porque a seed muda os pesos iniciais, a ordem dos lotes, o *augmentation* e o *dropout*. Por isso, o treino final foi repetido com as seeds 43 e 44 (`src/treinar_seeds.py`), sem mudar dados, rede, hiperparâmetros ou divisão. Cada seed treina as duas condições e forma um par. Os modelos da seed 42 são os entregues; os das outras seeds servem só para medir a variação. A comparação usa:
+- média e desvio padrão amostral de cada condição nas 3 seeds;
+- a diferença pareada (56 × 56 menos 28 × 28) dentro de cada seed, com intervalo de 95% pela distribuição t de Student com 2 graus de liberdade (t = 4,303);
+- o teste exato de McNemar no conjunto de teste, seed a seed (seção 3.5). Como são 3 testes, aplica-se a correção de Bonferroni: cada p-valor é comparado com 0,05 / 3 ≈ 0,017.
+
 A taxa de aprendizado inicial e o *dropout* foram escolhidos por busca em grade 3 × 3: taxa em {0,003; 0,001; 0,0003} e *dropout* em {0,2; 0,3; 0,4}. Cada combinação foi treinada em 28 × 28 por até 15 épocas, já com a rede final e o *augmentation*, e o critério foi a maior acurácia de validação. A busca foi feita só em 28 × 28 porque custa menos de um terço do tempo. A configuração escolhida foi aplicada às duas resoluções, para que nenhuma delas tivesse a vantagem de uma busca própria.
 
 A combinação vencedora foi taxa 0,003 com *dropout* 0,3, com 94,17% de validação (Figura 2). Com 0,0003, as acurácias ficaram entre 92,47% e 93,78%; com 0,001, entre 93,35% e 94,13%; e com 0,003, entre 93,47% e 94,17%. As diferenças entre as melhores combinações são de poucos décimos, comparáveis ao ruído de uma única seed.
 
 ![Acurácia de validação na busca de hiperparâmetros (28 × 28, até 15 épocas)|9](../resultados/figuras/busca_hiperparametros.png)
 
-O treino foi feito numa GPU NVIDIA GeForce RTX 4060 (8 GB), com Keras 3.15.1 sobre PyTorch 2.15.0 e Python 3.14.5. O formato `.keras` não depende do *backend*, e os modelos foram carregados em CPU na avaliação e na inferência. No total, contando pilotos, buscas e versões finais, a rede foi treinada 33 vezes, somando 623 épocas e cerca de 2 h 56 min de treino.
+O treino foi feito numa GPU NVIDIA GeForce RTX 4060 (8 GB), com Keras 3.15.1 sobre PyTorch 2.15.0 e Python 3.14.5. O formato `.keras` não depende do *backend*, e os modelos foram carregados em CPU na avaliação e na inferência. No total, contando pilotos, buscas e versões finais, a rede foi treinada 37 vezes, somando 772 épocas e cerca de 4 h 17 min de treino.
 
 ## 3.5 Avaliação no conjunto de teste
 
@@ -133,11 +132,11 @@ Se os dois modelos tivessem o mesmo desempenho, cada discordância cairia para u
 
 Uma foto comum é muito diferente das imagens da base. Ela é colorida, tem fundo claro, a peça aparece pequena e fora do centro e a resolução é alta. Por isso, `src/inferencia.py` reproduz os passos usados pelos autores na construção do Fashion-MNIST, que recortaram a peça, reduziram o lado maior para 28 pixels, centralizaram a imagem e inverteram as intensidades (XIAO; RASUL; VOLLGRAF, 2017). A função `adaptar_imagem` aplica, em ordem:
 
-1. **Tons de cinza.** Converte BGR, BGRA (a transparência vira fundo branco), 16 bits ou ponto flutuante para cinza de 8 bits. Fotos maiores que 512 pixels são reduzidas antes das etapas seguintes.
-2. **Inversão.** Se a mediana de uma moldura de 5% da borda passa de 127, o fundo é claro e a imagem é invertida (255 − I).
-3. **Segmentação da peça.** Suavização gaussiana, limiar de Otsu, abertura e fechamento morfológicos. Componentes conexos com menos de 2% da área do maior são descartados.
-4. **Fundo e contraste.** O nível do fundo é subtraído, a região fora da máscara é zerada com borda suave e o contraste é esticado para que a peça ocupe a faixa 0 a 255.
-5. **Recorte e redimensionamento.** A caixa delimitadora da máscara é centralizada num quadrado preto e reduzida para 28 × 28 com `INTER_AREA`.
+1. Converte a imagem para cinza de 8 bits, seja ela BGR, BGRA (a transparência vira fundo branco), 16 bits ou ponto flutuante. Fotos maiores que 512 pixels são reduzidas já nesse passo.
+2. Inverte as intensidades (255 − I) quando o fundo é claro, isto é, quando a mediana de uma moldura de 5% da borda passa de 127.
+3. Segmenta a peça com suavização gaussiana, limiar de Otsu, abertura e fechamento morfológicos. Componentes conexos com menos de 2% da área do maior são descartados.
+4. Subtrai o nível do fundo, zera a região fora da máscara com borda suave e estica o contraste até a peça ocupar a faixa de 0 a 255.
+5. Centraliza a caixa delimitadora da máscara num quadrado preto e reduz o quadrado para 28 × 28 com `INTER_AREA`.
 
 Imagens que já têm 28 × 28 e fundo escuro, como as do próprio teste, passam sem alteração. O resultado entra em `preparar_imagens`, exatamente como no treino, e cada modelo devolve as probabilidades das 10 classes.
 
@@ -149,7 +148,7 @@ A figura de saída mostra, como exige o enunciado:
 
 A confiança vale só para aquela imagem. A acurácia resume o desempenho do modelo nas 10.000 imagens de teste.
 
-Fotos reais não têm rótulo, então a adaptação foi conferida com 1.000 **fotos simuladas**. Cada uma parte de uma imagem do teste: a peça é invertida, ampliada para 220 a 400 pixels e posicionada em lugar aleatório de um quadro 640 × 480 com fundo claro, gradiente de iluminação e ruído. Em seguida, a foto é adaptada de volta e classificada (Figura 3).
+Fotos reais não têm rótulo, então a adaptação foi conferida com 1.000 fotos simuladas. Cada uma parte de uma imagem do teste: a peça é invertida, ampliada para 220 a 400 pixels e posicionada em lugar aleatório de um quadro 640 × 480 com fundo claro, gradiente de iluminação e ruído. Em seguida, a foto é adaptada de volta e classificada (Figura 3).
 
 ![Fotos simuladas (acima), imagens recuperadas pela adaptação (meio) e originais da base (abaixo)|15](../resultados/figuras/fotos_simuladas.png)
 
@@ -164,12 +163,13 @@ python -m src.inferencia --camera 0 --cpu  # webcam ao vivo (extra)
 
 ## 3.7 Verificação
 
-O código tem 15 testes automatizados (`python -m unittest discover -s tests`), e todos passam:
+O código tem 17 testes automatizados (`python -m unittest discover -s tests`), e todos passam:
 - confirmam que as duas resoluções têm o mesmo número de parâmetros e que a saída da rede é uma distribuição de probabilidade;
 - confirmam que entradas incompatíveis são rejeitadas no treino;
 - treinam a rede num problema sintético e recarregam o checkpoint salvo;
 - conferem o *data augmentation*: o objeto nunca some, o deslocamento respeita o limite de cada resolução e há espelhos e deslocamentos variados;
 - conferem as métricas e o p-valor de McNemar em exemplos calculados à mão;
+- conferem o resumo das seeds: média, desvio, intervalo de 95% e o pareamento das duas condições por seed;
 - verificam a adaptação de imagens: fundo claro e escuro, transparência, 16 bits e caminhos com acentos.
 
 A avaliação e a inferência rodaram só em CPU (AMD Ryzen 7 5700), com Keras 3.16.0 sobre PyTorch 2.15.0 e OpenCV 5.1.0.
@@ -273,6 +273,23 @@ As curvas de aprendizagem (Figura 4) mostram as duas condições com comportamen
 
 Cada época em 56 × 56 levou 3,2 vezes mais tempo, porque cada imagem tem 4 vezes mais pixels: o treino completo levou 43 minutos, contra 13 minutos em 28 × 28. Em relação à primeira versão da rede, a validação subiu 0,45 ponto em 28 × 28 e 0,53 ponto em 56 × 56.
 
+**Variação entre seeds.** A Tabela 5 mostra o treino final repetido com as seeds 43 e 44. A acurácia de teste desta tabela vem das predições feitas na GPU logo após cada treino; para o modelo 28 × 28 da seed 42, ela difere em uma imagem da avaliação em CPU da seção 5.2, por arredondamento de ponto flutuante.
+
+Tabela: Treino final com três seeds (Δ = 56 × 56 menos 28 × 28, em pontos percentuais; b e c = imagens de teste que só o modelo 28 × 28 ou só o 56 × 56 acerta)
+
+| Seed | Validação 28 | Validação 56 | Δ validação | Teste 28 | Teste 56 | Δ teste | McNemar b / c | p |
+|---|---|---|---|---|---|---|---|---|
+| 42 | 95,25% | 95,30% | +0,05 | 94,83% | 94,78% | −0,05 | 151 / 146 | 0,82 |
+| 43 | 95,20% | 94,90% | −0,30 | 94,45% | 94,06% | −0,39 | 198 / 159 | 0,044 |
+| 44 | 95,25% | 95,10% | −0,15 | 94,49% | 94,57% | +0,08 | 144 / 152 | 0,68 |
+| Média | 95,23% | 95,10% | −0,13 | 94,59% | 94,47% | −0,12 | | |
+| Desvio padrão | 0,03 | 0,20 | 0,18 | 0,21 | 0,37 | 0,24 | | |
+| IC 95% de Δ | | | −0,57 a +0,30 | | | −0,72 a +0,48 | | |
+
+Os dois intervalos de 95% da diferença contêm o zero. No McNemar, só a seed 43 fica abaixo de 0,05 (p = 0,044), e a favor do modelo sem *upscaling*. Com a correção de Bonferroni para três testes, nenhum p-valor passa de 0,017. Nessa seed, o treino em 56 × 56 parou cedo pelo *early stopping* (32 épocas, melhor na 24ª) e terminou 0,39 ponto abaixo no teste.
+
+Trocar a seed mexe tanto quanto trocar a resolução: o desvio padrão entre seeds, de 0,2 a 0,4 ponto no teste, é do tamanho da diferença média entre as condições. O custo também se confirmou: em média, o treino levou 699 s em 28 × 28 e 2.056 s em 56 × 56, 2,9 vezes mais.
+
 ## 5.2 Acurácia no conjunto de teste
 
 Tabela: Acurácia no conjunto de teste oficial (10.000 imagens)
@@ -282,9 +299,9 @@ Tabela: Acurácia no conjunto de teste oficial (10.000 imagens)
 | Sem *upscaling* (28 × 28) | 9.482 | **94,82%** | 94,39% a 95,25% | 0,9480 |
 | Com *upscaling* (56 × 56) | 9.478 | **94,78%** | 94,34% a 95,22% | 0,9477 |
 
-As duas versões superam com folga os 80% exigidos pelo enunciado. A acurácia de teste ficou cerca de 0,4 a 0,5 ponto abaixo da validação, uma queda pequena e esperada. A validação também foi usada para escolher a época e os hiperparâmetros, então tende a ser um pouco otimista. Em relação à primeira versão da rede, que tinha 93,88% e 94,10% no teste, a acurácia subiu 0,94 ponto em 28 × 28 e 0,68 ponto em 56 × 56.
+As duas versões passam com folga dos 80% exigidos pelo enunciado. O teste ficou de 0,4 a 0,5 ponto abaixo da validação, o que era de esperar: a validação escolheu a época e os hiperparâmetros, então é um pouco otimista. Em relação à primeira versão da rede, que tinha 93,88% e 94,10% no teste, a acurácia subiu 0,94 ponto em 28 × 28 e 0,68 ponto em 56 × 56.
 
-O modelo sem *upscaling* acertou 4 imagens a mais, uma diferença de −0,04 ponto percentual para o *upscaling*. A Tabela 6 detalha a concordância entre os modelos.
+O modelo sem *upscaling* acertou 4 imagens a mais, uma diferença de −0,04 ponto percentual para o *upscaling*. A Tabela 7 detalha a concordância entre os modelos.
 
 Tabela: Concordância entre os dois modelos no teste
 
@@ -295,7 +312,7 @@ Tabela: Concordância entre os dois modelos no teste
 | Só o modelo 56 × 56 acerta | 146 |
 | Os dois erram | 372 |
 
-Nas 296 imagens em que os modelos discordam, o teste exato de McNemar dá **p = 0,86**. Uma diferença desse tamanho aparece com frequência por acaso quando os modelos são equivalentes. Os dois dão a mesma resposta em 96,7% das imagens.
+Nas 296 imagens em que os modelos discordam, o teste exato de McNemar dá p = 0,86. Uma diferença desse tamanho aparece com frequência por acaso quando os modelos são equivalentes. Os dois dão a mesma resposta em 96,7% das imagens.
 
 O custo do *upscaling* também aparece na inferência. Em CPU, classificar o teste inteiro levou cerca de 38 s com o modelo 56 × 56 e 10 s com o 28 × 28. Uma imagem isolada levou cerca de 15 ms no modelo 56 × 56 e 8 ms no 28 × 28. Com a rede mais larga, o número de pixels passou a pesar também na predição de uma imagem só.
 
@@ -320,7 +337,7 @@ Tabela: Revocação (acurácia da classe) e F1 por classe no teste
 | Bolsa | 99,5% | 99,7% | 0,993 | 0,995 |
 | Bota | 96,3% | 96,5% | 0,972 | 0,976 |
 
-A classe **camisa** é a mais difícil nos dois modelos. As confusões mais frequentes são:
+Camisa é a classe mais difícil nos dois modelos. As confusões mais frequentes são:
 - camisa → camiseta: 72 imagens em 28 × 28 e 80 em 56 × 56;
 - camiseta → camisa: 61 e 67;
 - camisa → casaco: 47 e 38.
@@ -339,13 +356,13 @@ A Figura 7 mostra a saída da inferência para uma calça em foto simulada, com 
 
 ![Saída da inferência para uma foto: classe prevista, confiança da predição e acurácia de cada modelo no teste|16](../resultados/inferencia/foto_simulada_calca.png)
 
-Nas 1.000 fotos simuladas, a acurácia foi de **92,5%** com o modelo 28 × 28 e **92,7%** com o 56 × 56. Nas mesmas 1.000 imagens originais, os dois modelos acertam 95,7%. A adaptação custa cerca de 3 pontos, embora a imagem recuperada seja visualmente quase igual à original.
+Nas 1.000 fotos simuladas, a acurácia foi de 92,5% com o modelo 28 × 28 e 92,7% com o 56 × 56. Nas mesmas 1.000 imagens originais, os dois modelos acertam 95,7%. A adaptação custa uns 3 pontos, mesmo com a imagem recuperada quase igual à original a olho nu.
 
 A perda vem principalmente de partes escuras da peça, como solas e estampas, que o limiar de Otsu pode tratar como fundo, e da reamostragem em duas etapas (ampliação e depois redução). Pré-processamento e predição de uma foto levam de 30 a 40 ms em CPU com os dois modelos, rápido o bastante para a classificação ao vivo pela webcam.
 
 ## 5.5 Testes com fotos reais e webcam
 
-Além das fotos simuladas, a inferência foi testada com duas fotos e com a webcam, em CPU (Tabela 8). A primeira foto é uma camiseta preta fotografada com o celular sobre uma cama. A segunda é uma foto de produto de um tênis, obtida na internet, sobre fundo branco.
+Além das fotos simuladas, a inferência foi testada com duas fotos e com a webcam, em CPU (Tabela 9). A primeira foto é uma camiseta preta fotografada com o celular sobre uma cama. A segunda é uma foto de produto de um tênis, obtida na internet, sobre fundo branco.
 
 Na webcam foram mostrados um tênis sobre uma cadeira de tela e, para testar um objeto fora das classes, uma chave de carro sobre uma mesa. Foram salvas três capturas do tênis e duas da chave.
 
@@ -368,9 +385,9 @@ Na webcam, o tênis foi classificado corretamente nas três capturas, mesmo sobr
 
 ![Classificação ao vivo de um tênis pela webcam; o quadrado verde marca a região classificada|10](../resultados/inferencia/webcam_tenis.png)
 
-A chave de carro (Figura 10) mostra uma limitação importante. A CNN só conhece as 10 classes do treino, e o *softmax* sempre distribui a probabilidade entre elas. Por isso, um objeto fora dessas classes sempre recebe uma resposta.
+A chave de carro (Figura 10) expõe uma limitação da rede. A CNN só conhece as 10 classes do treino, e o *softmax* sempre reparte a probabilidade entre elas, então qualquer objeto recebe uma resposta.
 
-Nas duas capturas, o modelo 28 × 28 respondeu vestido, com confiança perto de 50%, e o 56 × 56 respondeu bolsa, com até 98,4% de confiança. A rede mais precisa no teste não ficou mais cautelosa com objetos desconhecidos. A confiança alta não indica que o objeto pertence a alguma classe conhecida.
+Nas duas capturas, o modelo 28 × 28 respondeu vestido, com confiança perto de 50%, e o 56 × 56 respondeu bolsa, com até 98,4% de confiança. A rede mais precisa no teste não ficou mais cautelosa diante do desconhecido. Confiança alta, aqui, não quer dizer que o objeto pertença a alguma das classes.
 
 ![Objeto fora das classes de treino (chave de carro) classificado como vestido e como bolsa|10](../resultados/inferencia/webcam_chave.png)
 
@@ -378,41 +395,36 @@ Outro cuidado vale para a webcam: só o quadrado central do quadro é classifica
 
 # 6 ANÁLISE E DISCUSSÃO
 
-**O *upscaling* bicúbico não melhorou a classificação.** Na validação, as duas condições empataram: 95,25% contra 95,30%. No teste, a diferença de −0,04 ponto não é significativa (McNemar p = 0,86). Ao mesmo tempo, o treino ficou 3,2 vezes mais lento.
+O *upscaling* bicúbico não melhorou a classificação. Com a seed 42, as duas condições empataram: 95,25% contra 95,30% na validação e 94,82% contra 94,78% no teste (McNemar p = 0,86). Repetindo o treino com mais duas seeds, a diferença média ficou em −0,13 ponto na validação e −0,12 ponto no teste, e os dois intervalos de 95% contêm o zero (Tabela 5). Nenhum teste de McNemar foi significativo após a correção de Bonferroni; o único p-valor abaixo de 0,05 (seed 43) favorece a resolução original. E o treino ficou 3,2 vezes mais lento com a seed 42, ou 2,9 vezes na média das três seeds.
 
 A primeira versão da rede, com metade dos filtros e sem *augmentation*, levou à mesma conclusão por outro caminho. Nela, o *upscaling* ficou +0,22 ponto à frente no teste (p = 0,29), e na rede atual ficou 0,04 ponto atrás. O sinal da diferença mudou entre as duas versões, e as duas diferenças são pequenas e não significativas. Isso indica que a diferença entre as condições é ruído. Já a melhora da rede, de 0,7 a 0,9 ponto no teste, veio da capacidade e do *augmentation*, não da resolução.
 
-Esse resultado é coerente com o funcionamento da técnica. A interpolação bicúbica estima os pixels novos a partir dos vizinhos e não acrescenta informação à imagem. Os detalhes que separam camisa, camiseta, pulôver e casaco não existem na imagem de 28 × 28, e a interpolação não consegue recriá-los. Além disso, a CNN com *Global Average Pooling* já extrai bem as formas das peças na resolução original.
+O resultado não surpreende. A interpolação bicúbica estima os pixels novos a partir dos vizinhos e não acrescenta informação à imagem. Os detalhes que separam camisa, camiseta, pulôver e casaco não existem na imagem de 28 × 28, e a interpolação não tem de onde tirá-los. A CNN com *Global Average Pooling*, por sua vez, já reconhece bem a forma das peças na resolução original.
 
 O *upscaling* tende a ser mais útil quando a técnica de fato recupera detalhes, como as redes de super-resolução, ou quando a arquitetura precisa de uma entrada maior. Um exemplo do segundo caso são redes pré-treinadas em imagens de 224 × 224.
 
-**Problemas encontrados e soluções.**
-- **Validação travada perto de 10% no piloto.** A causa era o momentum padrão do *Batch Normalization*, e a solução foi usar 0,9 (seção 3.3).
-- **Erro do Keras 3 ao importar.** O Keras 3 tenta usar o TensorFlow por padrão e falha quando só o PyTorch está instalado. O pacote `src` passou a escolher o *backend* disponível.
-- **Caminho com acentos.** A leitura de imagens com `cv2.imread` falha no Windows quando o caminho tem acentos, e a solução foi usar `cv2.imdecode`.
-- **Fotos reais.** Uma foto é muito diferente das imagens da base, o que motivou toda a etapa de adaptação descrita na seção 3.6.
+**Problemas encontrados e soluções.** No piloto, a validação travou perto de 10% enquanto o treino subia. A culpa era do momentum padrão do *Batch Normalization*, e baixá-lo para 0,9 resolveu (seção 3.3). O Keras 3 também falhava ao importar, porque tenta usar o TensorFlow por padrão e só o PyTorch estava instalado; o pacote `src` passou a escolher o *backend* disponível. No Windows, `cv2.imread` não abre arquivos com acentos no caminho, e a leitura passou a usar `cv2.imdecode`. Por fim, uma foto comum é muito diferente das imagens da base, e foi isso que levou à etapa de adaptação da seção 3.6.
 
 **Limitações.**
-- **Uma execução por condição.** Cada modelo foi treinado com uma única seed. A variação entre seeds pode ser da mesma ordem da diferença observada, e o teste de McNemar mede a incerteza do conjunto de teste, não a do treino.
-- **Busca limitada.** A busca de hiperparâmetros usou no máximo 15 épocas e foi feita só em 28 × 28. Esse limite favorece taxas de aprendizado maiores, que convergem mais rápido.
-- **Uma só técnica de *upscaling*.** Só a interpolação bicúbica foi avaliada. Uma super-resolução aprendida, como os modelos do módulo `dnn_superres` da OpenCV, poderia levar a outro resultado.
-- **Fotos reais.** A adaptação supõe uma peça inteira, sozinha, sobre fundo liso. Peças claras sobre fundo claro, fundos com textura, sombras fortes e várias peças na mesma foto prejudicam a segmentação. Os testes com fotos reais e webcam acertaram as peças, mas foram poucos (duas fotos e um tênis na webcam) para estimar uma acurácia fora da base.
-- **Classes fechadas.** A rede sempre escolhe uma das 10 classes, mesmo para objetos que não são roupas. A chave de carro foi classificada como bolsa com 98,4% de confiança. Um limiar de confiança ou uma classe "desconhecido" treinada com outros objetos reduziria esse problema.
-- **Recorte da webcam.** Só o quadrado central do quadro é usado. Uma peça maior que o quadrado é cortada e pode mudar de classe, como a camiseta sem parte das mangas, que a primeira versão da rede classificou como vestido.
-- **Webcam reavaliada a partir das figuras.** As capturas da webcam foram reclassificadas a partir de recortes das figuras salvas, com resolução menor que o quadro original da câmera (seção 5.5).
-- **Confiança não calibrada.** Os erros mais confiantes têm confiança perto de 100%. A probabilidade do *softmax* não deve ser lida como chance de acerto; a medida de desempenho é a acurácia no teste.
-- **Rótulos da base.** Parte dos erros entre peças de parte de cima vem de rótulos ambíguos do próprio Fashion-MNIST.
+- Três seeds por condição bastam para ver que a variação entre seeds é do tamanho da diferença entre as condições, mas deixam o intervalo de 95% largo, com cerca de ±0,5 ponto. Uma diferença real menor que isso passaria despercebida.
+- A busca de hiperparâmetros usou no máximo 15 épocas e só a resolução de 28 × 28. Com tão poucas épocas, saem favorecidas as taxas de aprendizado maiores, que convergem mais rápido.
+- Só a interpolação bicúbica foi avaliada. Uma super-resolução aprendida, como os modelos do módulo `dnn_superres` da OpenCV, poderia dar outro resultado.
+- A adaptação de fotos supõe uma peça inteira, sozinha, sobre fundo liso. Peça clara em fundo claro, fundo com textura, sombra forte ou várias peças na mesma foto atrapalham a segmentação. As fotos reais e a webcam acertaram as peças, mas foram poucas (duas fotos e um tênis) para estimar uma acurácia fora da base.
+- A rede sempre escolhe uma das 10 classes, mesmo diante de algo que não é roupa: a chave de carro virou bolsa com 98,4% de confiança. Um limiar de confiança, ou uma classe "desconhecido" treinada com outros objetos, atenuaria o problema.
+- Na webcam, só o quadrado central do quadro é classificado, e uma peça maior que ele é cortada. Foi o que levou a primeira versão da rede a chamar de vestido a camiseta sem parte das mangas. E as capturas foram reavaliadas a partir de recortes das figuras salvas, com resolução menor que a do quadro original (seção 5.5).
+- A confiança não é calibrada: os erros mais confiantes chegam perto de 100%. A probabilidade do *softmax* não é a chance de acerto, e quem mede o desempenho é a acurácia no teste.
+- Parte dos erros entre peças de parte de cima vem de rótulos ambíguos do próprio Fashion-MNIST.
 
 # 7 CONCLUSÃO
 
-O grupo desenvolveu em Python um sistema completo de classificação de peças de vestuário com CNN. O sistema inclui o pré-processamento das imagens, o *upscaling* bicúbico, o treinamento em GPU, a avaliação no teste oficial e a inferência em CPU com qualquer foto ou com a webcam.
+O grupo construiu em Python um classificador de peças de vestuário com CNN, que vai do pré-processamento e do *upscaling* bicúbico ao treino em GPU, à avaliação no teste oficial e à inferência em CPU com qualquer foto ou com a webcam.
 
-As duas versões da rede superaram com folga o requisito de 80% de acurácia no teste, com 94,82% sem *upscaling* e 94,78% com *upscaling*. Mantendo fixos a arquitetura, os dados e o protocolo de treino, a comparação mostrou que ampliar as imagens por interpolação bicúbica não trouxe ganho significativo e deixou o treino 3,2 vezes mais lento. O mesmo resultado apareceu com a primeira versão da rede.
+As duas versões da rede superaram com folga o requisito de 80% de acurácia no teste, com 94,82% sem *upscaling* e 94,78% com *upscaling* nos modelos entregues (seed 42). Mantendo fixos a arquitetura, os dados e o protocolo de treino, e repetindo o treino com três seeds, a comparação mostrou que ampliar as imagens por interpolação bicúbica não trouxe ganho significativo (média de 94,59% contra 94,47% no teste) e deixou o treino cerca de 3 vezes mais lento. O mesmo resultado apareceu com a primeira versão da rede.
 
-Na demonstração, a camiseta e o tênis foram reconhecidos em fotos reais e pela webcam, mas objetos fora das 10 classes também recebem uma delas.
+Na demonstração, a camiseta e o tênis foram reconhecidos em fotos reais e pela webcam. Uma chave de carro, porém, também saiu classificada como roupa, porque a rede não tem como responder "nenhuma das classes".
 
 Como trabalhos futuros, sugere-se:
-- repetir os treinos com várias seeds;
+- repetir os treinos com mais seeds, para estreitar o intervalo da diferença;
 - avaliar técnicas de super-resolução aprendidas;
 - treinar com fotos reais ou com aumento de dados que imite fotos, para tornar a inferência mais robusta fora da base;
 - rejeitar objetos fora das classes, com um limiar de confiança ou uma classe "desconhecido".
