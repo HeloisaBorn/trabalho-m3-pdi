@@ -279,29 +279,29 @@ Tabela: Acurácia no conjunto de teste oficial (10.000 imagens)
 
 | Condição | Acertos | Acurácia de teste | IC 95% | F1 macro |
 |---|---|---|---|---|
-| Sem *upscaling* (28 × 28) | 9.388 | **93,88%** | 93,41% a 94,35% | 0,9389 |
-| Com *upscaling* (56 × 56) | 9.410 | **94,10%** | 93,64% a 94,56% | 0,9409 |
+| Sem *upscaling* (28 × 28) | 9.482 | **94,82%** | 94,39% a 95,25% | 0,9480 |
+| Com *upscaling* (56 × 56) | 9.478 | **94,78%** | 94,34% a 95,22% | 0,9477 |
 
-As duas versões superam com folga os 80% exigidos pelo enunciado. A acurácia de teste ficou cerca de 0,7 a 0,9 ponto abaixo da validação, uma queda pequena e esperada. A validação também foi usada para escolher a época e os hiperparâmetros, então tende a ser um pouco otimista.
+As duas versões superam com folga os 80% exigidos pelo enunciado. A acurácia de teste ficou cerca de 0,4 a 0,5 ponto abaixo da validação, uma queda pequena e esperada. A validação também foi usada para escolher a época e os hiperparâmetros, então tende a ser um pouco otimista. Em relação à primeira versão da rede, que tinha 93,88% e 94,10% no teste, a acurácia subiu 0,94 ponto em 28 × 28 e 0,68 ponto em 56 × 56.
 
-O modelo com *upscaling* acertou 22 imagens a mais, uma diferença de +0,22 ponto percentual. A Tabela 6 detalha a concordância entre os modelos.
+O modelo sem *upscaling* acertou 4 imagens a mais, uma diferença de −0,04 ponto percentual para o *upscaling*. A Tabela 6 detalha a concordância entre os modelos.
 
 Tabela: Concordância entre os dois modelos no teste
 
 | Situação | Imagens |
 |---|---|
-| Os dois acertam | 9.205 |
-| Só o modelo 28 × 28 acerta | 183 |
-| Só o modelo 56 × 56 acerta | 205 |
-| Os dois erram | 407 |
+| Os dois acertam | 9.332 |
+| Só o modelo 28 × 28 acerta | 150 |
+| Só o modelo 56 × 56 acerta | 146 |
+| Os dois erram | 372 |
 
-Nas 388 imagens em que os modelos discordam, o teste exato de McNemar dá **p = 0,29**. Uma diferença desse tamanho aparece com frequência por acaso quando os modelos são equivalentes. Os dois dão a mesma resposta em 95,7% das imagens.
+Nas 296 imagens em que os modelos discordam, o teste exato de McNemar dá **p = 0,86**. Uma diferença desse tamanho aparece com frequência por acaso quando os modelos são equivalentes. Os dois dão a mesma resposta em 96,7% das imagens.
 
-O custo do *upscaling* também aparece na inferência. Em CPU, classificar o teste inteiro levou cerca de 12 s com o modelo 56 × 56 e 3 s com o 28 × 28. Já uma imagem isolada levou de 5 a 7 ms nos dois modelos, porque nesse caso o tempo é dominado pelo custo fixo de chamar a rede.
+O custo do *upscaling* também aparece na inferência. Em CPU, classificar o teste inteiro levou cerca de 38 s com o modelo 56 × 56 e 10 s com o 28 × 28. Uma imagem isolada levou cerca de 15 ms no modelo 56 × 56 e 8 ms no 28 × 28. Com a rede mais larga, o número de pixels passou a pesar também na predição de uma imagem só.
 
 ## 5.3 Erros por classe
 
-As matrizes de confusão (Figura 5) são muito parecidas nas duas condições. Os erros se concentram nas quatro peças de parte de cima: camiseta, pulôver, casaco e camisa respondem por 76% dos erros em 28 × 28 (466 de 612) e 78% em 56 × 56 (459 de 590).
+As matrizes de confusão (Figura 5) são muito parecidas nas duas condições. Os erros se concentram nas quatro peças de parte de cima: camiseta, pulôver, casaco e camisa respondem por 76% dos erros em 28 × 28 (392 de 518) e 77% em 56 × 56 (402 de 522).
 
 ![Matrizes de confusão no teste: sem upscaling (esquerda) e com upscaling (direita)|16](../resultados/figuras/matrizes_confusao.png)
 
@@ -309,74 +309,78 @@ Tabela: Revocação (acurácia da classe) e F1 por classe no teste
 
 | Classe | Revocação 28 × 28 | Revocação 56 × 56 | F1 28 × 28 | F1 56 × 56 |
 |---|---|---|---|---|
-| Camiseta | 88,7% | 88,2% | 0,892 | 0,894 |
-| Calça | 98,8% | 98,3% | 0,992 | 0,990 |
-| Pulôver | 89,3% | 90,5% | 0,916 | 0,916 |
-| Vestido | 92,9% | 95,6% | 0,934 | 0,941 |
-| Casaco | 93,4% | 93,1% | 0,908 | 0,919 |
-| Sandália | 99,2% | 98,6% | 0,991 | 0,989 |
-| Camisa | **82,0%** | **82,3%** | 0,813 | 0,825 |
-| Tênis | 98,3% | 99,0% | 0,976 | 0,970 |
-| Bolsa | 99,2% | 99,7% | 0,991 | 0,994 |
-| Bota | 97,0% | 95,7% | 0,977 | 0,974 |
+| Camiseta | 91,0% | 90,6% | 0,908 | 0,901 |
+| Calça | 99,3% | 99,4% | 0,995 | 0,994 |
+| Pulôver | 92,0% | 91,5% | 0,929 | 0,922 |
+| Vestido | 95,2% | 94,8% | 0,948 | 0,953 |
+| Casaco | 94,9% | 94,6% | 0,926 | 0,931 |
+| Sandália | 99,0% | 98,8% | 0,990 | 0,990 |
+| Camisa | **82,9%** | **83,1%** | 0,848 | 0,843 |
+| Tênis | 98,1% | 98,8% | 0,971 | 0,975 |
+| Bolsa | 99,5% | 99,7% | 0,993 | 0,995 |
+| Bota | 96,3% | 96,5% | 0,972 | 0,976 |
 
 A classe **camisa** é a mais difícil nos dois modelos. As confusões mais frequentes são:
-- camiseta → camisa: 83 imagens em 28 × 28 e 81 em 56 × 56;
-- camisa → camiseta: 74 e 71;
-- camisa → casaco: 50 e 51.
+- camisa → camiseta: 72 imagens em 28 × 28 e 80 em 56 × 56;
+- camiseta → camisa: 61 e 67;
+- camisa → casaco: 47 e 38.
 
-Em 28 × 28, essas peças têm a mesma silhueta e se distinguem por gola, botões, mangas e textura, detalhes que ocupam poucos pixels. Calças, sandálias, bolsas e tênis passam de 98% porque têm formatos únicos. Os calçados se confundem principalmente entre si: bota → tênis (25 e 38 imagens) e tênis → bota (13 e 7).
+Em 28 × 28, essas peças têm a mesma silhueta e se distinguem por gola, botões, mangas e textura, detalhes que ocupam poucos pixels. Calças, sandálias, bolsas e tênis passam de 98% porque têm formatos únicos. Os calçados se confundem principalmente entre si: bota → tênis (32 e 29 imagens) e tênis → bota (16 e 9).
 
-As maiores variações por classe entre as condições foram vestido (+2,7 pontos com *upscaling*) e bota (−1,3 ponto). Com 1.000 imagens por classe, o erro padrão de cada revocação é de cerca de 0,5 a 1 ponto, e as variações se compensam no total.
+As maiores variações por classe entre as condições foram tênis (+0,7 ponto com *upscaling*) e pulôver (−0,5 ponto). Com 1.000 imagens por classe, o erro padrão de cada revocação é de cerca de 0,5 a 1 ponto, então nenhuma variação vai além do ruído, e elas se compensam no total.
 
-A Figura 6 mostra os erros de maior confiança. Vários são ambíguos até para uma pessoa, como uma regata rotulada como camiseta e prevista como vestido pelos dois modelos, e uma sandália fechada prevista como tênis.
+A Figura 6 mostra os erros de maior confiança. Vários são ambíguos até para uma pessoa, como uma regata rotulada como camiseta e prevista como vestido pelos dois modelos, uma calça de peça única prevista como vestido e uma sandália fechada prevista como tênis.
 
 ![Erros com maior confiança no teste, para cada modelo|15](../resultados/figuras/exemplos_erros.png)
 
 ## 5.4 Inferência e demonstração
 
-A Figura 7 mostra a saída da inferência para uma calça em foto simulada, com fundo claro e peça fora do centro. A figura traz a imagem de entrada, a segmentação, a entrada de cada modelo, a confiança por classe e a acurácia de teste de cada modelo. Os dois modelos classificam a peça corretamente.
+A Figura 7 mostra a saída da inferência para uma calça em foto simulada, com fundo claro e peça fora do centro. A figura traz a imagem de entrada, a segmentação, a entrada de cada modelo, a confiança por classe e a acurácia de teste de cada modelo. Os dois modelos classificam a peça corretamente, com 100,0% de confiança.
 
 ![Saída da inferência para uma foto: classe prevista, confiança da predição e acurácia de cada modelo no teste|16](../resultados/inferencia/foto_simulada_calca.png)
 
-Nas 1.000 fotos simuladas, a acurácia foi de **91,6%** com o modelo 28 × 28 e **92,5%** com o 56 × 56. Nas mesmas 1.000 imagens originais, os valores são 93,5% e 94,3%. A adaptação custa menos de 2 pontos, e a imagem recuperada é visualmente quase igual à original.
+Nas 1.000 fotos simuladas, a acurácia foi de **92,5%** com o modelo 28 × 28 e **92,7%** com o 56 × 56. Nas mesmas 1.000 imagens originais, os dois modelos acertam 95,7%. A adaptação custa cerca de 3 pontos, embora a imagem recuperada seja visualmente quase igual à original.
 
-A perda vem principalmente de partes escuras da peça, como solas e estampas, que o limiar de Otsu pode tratar como fundo. Pré-processamento e predição de uma foto levam de 20 a 35 ms em CPU com os dois modelos, rápido o bastante para a classificação ao vivo pela webcam.
+A perda vem principalmente de partes escuras da peça, como solas e estampas, que o limiar de Otsu pode tratar como fundo, e da reamostragem em duas etapas (ampliação e depois redução). Pré-processamento e predição de uma foto levam de 30 a 40 ms em CPU com os dois modelos, rápido o bastante para a classificação ao vivo pela webcam.
 
 ## 5.5 Testes com fotos reais e webcam
 
 Além das fotos simuladas, a inferência foi testada com duas fotos e com a webcam, em CPU (Tabela 8). A primeira foto é uma camiseta preta fotografada com o celular sobre uma cama. A segunda é uma foto de produto de um tênis, obtida na internet, sobre fundo branco.
 
-Na webcam foram mostrados um tênis sobre uma cadeira de tela e, para testar um objeto fora das classes, uma chave de carro sobre uma mesa. Cada objeto teve três capturas.
+Na webcam foram mostrados um tênis sobre uma cadeira de tela e, para testar um objeto fora das classes, uma chave de carro sobre uma mesa. Foram salvas três capturas do tênis e duas da chave.
+
+As capturas foram feitas com a primeira versão da rede, e os quadros originais da câmera não foram guardados. Para avaliar os modelos atuais, a região do quadrado verde foi recortada das figuras salvas e classificada de novo. Esse recorte tem resolução menor que o quadro original. Para conferir o procedimento, os modelos da primeira versão foram aplicados às regiões recortadas e repetiram a classe original em 9 das 10 predições, com confiança a até 11 pontos da original.
 
 Tabela: Resultados com fotos reais e webcam
 
 | Imagem | Origem | Modelo 28 × 28 | Modelo 56 × 56 | Resultado |
 |---|---|---|---|---|
-| Camiseta preta sobre cama | foto do celular | Camiseta (68,6%) | Camiseta (71,2%) | correto |
-| Tênis sobre fundo branco | foto de produto | Tênis (97,3%) | Tênis (85,5%) | correto |
-| Tênis sobre cadeira (3 capturas) | webcam | Tênis (93,9% a 99,9%) | Tênis (99,3% a 99,8%) | correto |
-| Chave de carro (3 capturas) | webcam | Pulôver (54,2% e 62,2%) e Casaco (61,2%) | Pulôver (49,1%) e Bolsa (62,2% e 95,3%) | fora das classes |
+| Camiseta preta sobre cama | foto do celular | Camiseta (99,8%) | Camiseta (97,2%) | correto |
+| Tênis sobre fundo branco | foto de produto | Tênis (100,0%) | Tênis (100,0%) | correto |
+| Tênis sobre cadeira (3 capturas) | webcam | Tênis (88,5% a 98,6%) | Tênis (99,7% a 99,9%) | correto |
+| Chave de carro (2 capturas) | webcam | Vestido (56,9% e 48,0%) | Bolsa (98,4% e 94,5%) | fora das classes |
 
-As peças reais foram reconhecidas nos dois modelos. Na foto da camiseta (Figura 8), a confiança foi menor que nas imagens da base, e a segunda classe mais provável foi camisa (29,4% no modelo 28 × 28). A segmentação incluiu parte da textura do lençol na borda esquerda, que aparece como pixels cinza na entrada 28 × 28.
+As peças reais foram reconhecidas nos dois modelos, com confiança bem maior que na primeira versão da rede, que dava 68,6% e 71,2% para a camiseta. Na foto da camiseta (Figura 8), a segunda classe mais provável foi camisa, com 0,1% no modelo 28 × 28 e 2,1% no 56 × 56. A segmentação incluiu parte da textura do lençol na borda esquerda, que aparece como pixels cinza na entrada 28 × 28.
 
 ![Inferência com foto real de uma camiseta tirada com o celular|16](../resultados/inferencia/imagem_teste.png)
 
-Na webcam, o tênis foi classificado corretamente nas três capturas, com confiança acima de 93%, mesmo sobre o fundo com textura da cadeira (Figura 9). O contraste entre o tênis e o fundo foi suficiente para o limiar de Otsu separar a peça.
+Na webcam, o tênis foi classificado corretamente nas três capturas, mesmo sobre o fundo com textura da cadeira (Figura 9). O modelo 56 × 56 ficou acima de 99% em todas, e o 28 × 28 entre 88,5% e 98,6%. O contraste entre o tênis e o fundo foi suficiente para o limiar de Otsu separar a peça.
 
 ![Classificação ao vivo de um tênis pela webcam; o quadrado verde marca a região classificada|10](../resultados/inferencia/webcam_tenis.png)
 
 A chave de carro (Figura 10) mostra uma limitação importante. A CNN só conhece as 10 classes do treino, e o *softmax* sempre distribui a probabilidade entre elas. Por isso, um objeto fora dessas classes sempre recebe uma resposta.
 
-Nas três capturas, os modelos responderam pulôver, casaco ou bolsa, e o modelo 56 × 56 chegou a 95,3% de confiança para "bolsa". A confiança alta não indica que o objeto pertence a alguma classe conhecida.
+Nas duas capturas, o modelo 28 × 28 respondeu vestido, com confiança perto de 50%, e o 56 × 56 respondeu bolsa, com até 98,4% de confiança. A rede mais precisa no teste não ficou mais cautelosa com objetos desconhecidos. A confiança alta não indica que o objeto pertence a alguma classe conhecida.
 
-![Objeto fora das classes de treino (chave de carro) classificado como pulôver|10](../resultados/inferencia/webcam_chave.png)
+![Objeto fora das classes de treino (chave de carro) classificado como vestido e como bolsa|10](../resultados/inferencia/webcam_chave.png)
 
-Outro cuidado vale para a webcam: só o quadrado central do quadro é classificado. Quando a mesma foto da camiseta foi passada pelo modo câmera, o quadrado cortou as mangas, e os dois modelos responderam vestido (70,6% e 74,5%). A peça precisa estar inteira dentro do quadrado.
+Outro cuidado vale para a webcam: só o quadrado central do quadro é classificado. Quando a mesma foto da camiseta foi passada pelo modo câmera, o quadrado cortou parte das mangas. A primeira versão da rede respondeu vestido (70,6% e 74,5%), e a atual ainda respondeu camiseta (99,9% e 98,9%). Mesmo assim, a peça deve ficar inteira dentro do quadrado.
 
 # 6 ANÁLISE E DISCUSSÃO
 
-**O *upscaling* bicúbico não melhorou a classificação.** Na validação, as duas condições empataram: 94,80% contra 94,77%. No teste, a diferença de +0,22 ponto a favor do *upscaling* não é significativa (McNemar p = 0,29). Ao mesmo tempo, o treino ficou 3 vezes mais lento.
+**O *upscaling* bicúbico não melhorou a classificação.** Na validação, as duas condições empataram: 95,25% contra 95,30%. No teste, a diferença de −0,04 ponto não é significativa (McNemar p = 0,86). Ao mesmo tempo, o treino ficou 3,2 vezes mais lento.
+
+A primeira versão da rede, com metade dos filtros e sem *augmentation*, levou à mesma conclusão por outro caminho. Nela, o *upscaling* ficou +0,22 ponto à frente no teste (p = 0,29), e na rede atual ficou 0,04 ponto atrás. O sinal da diferença mudou entre as duas versões, e as duas diferenças são pequenas e não significativas. Isso indica que a diferença entre as condições é ruído. Já a melhora da rede, de 0,7 a 0,9 ponto no teste, veio da capacidade e do *augmentation*, não da resolução.
 
 Esse resultado é coerente com o funcionamento da técnica. A interpolação bicúbica estima os pixels novos a partir dos vizinhos e não acrescenta informação à imagem. Os detalhes que separam camisa, camiseta, pulôver e casaco não existem na imagem de 28 × 28, e a interpolação não consegue recriá-los. Além disso, a CNN com *Global Average Pooling* já extrai bem as formas das peças na resolução original.
 
@@ -393,8 +397,9 @@ O *upscaling* tende a ser mais útil quando a técnica de fato recupera detalhes
 - **Busca limitada.** A busca de hiperparâmetros usou no máximo 15 épocas e foi feita só em 28 × 28. Esse limite favorece taxas de aprendizado maiores, que convergem mais rápido.
 - **Uma só técnica de *upscaling*.** Só a interpolação bicúbica foi avaliada. Uma super-resolução aprendida, como os modelos do módulo `dnn_superres` da OpenCV, poderia levar a outro resultado.
 - **Fotos reais.** A adaptação supõe uma peça inteira, sozinha, sobre fundo liso. Peças claras sobre fundo claro, fundos com textura, sombras fortes e várias peças na mesma foto prejudicam a segmentação. Os testes com fotos reais e webcam acertaram as peças, mas foram poucos (duas fotos e um tênis na webcam) para estimar uma acurácia fora da base.
-- **Classes fechadas.** A rede sempre escolhe uma das 10 classes, mesmo para objetos que não são roupas. A chave de carro foi classificada como bolsa com 95,3% de confiança. Um limiar de confiança ou uma classe "desconhecido" treinada com outros objetos reduziria esse problema.
-- **Recorte da webcam.** Só o quadrado central do quadro é usado. Uma peça maior que o quadrado é cortada e pode mudar de classe, como a camiseta sem mangas classificada como vestido.
+- **Classes fechadas.** A rede sempre escolhe uma das 10 classes, mesmo para objetos que não são roupas. A chave de carro foi classificada como bolsa com 98,4% de confiança. Um limiar de confiança ou uma classe "desconhecido" treinada com outros objetos reduziria esse problema.
+- **Recorte da webcam.** Só o quadrado central do quadro é usado. Uma peça maior que o quadrado é cortada e pode mudar de classe, como a camiseta sem parte das mangas, que a primeira versão da rede classificou como vestido.
+- **Webcam reavaliada a partir das figuras.** As capturas da webcam foram reclassificadas a partir de recortes das figuras salvas, com resolução menor que o quadro original da câmera (seção 5.5).
 - **Confiança não calibrada.** Os erros mais confiantes têm confiança perto de 100%. A probabilidade do *softmax* não deve ser lida como chance de acerto; a medida de desempenho é a acurácia no teste.
 - **Rótulos da base.** Parte dos erros entre peças de parte de cima vem de rótulos ambíguos do próprio Fashion-MNIST.
 
@@ -402,7 +407,7 @@ O *upscaling* tende a ser mais útil quando a técnica de fato recupera detalhes
 
 O grupo desenvolveu em Python um sistema completo de classificação de peças de vestuário com CNN. O sistema inclui o pré-processamento das imagens, o *upscaling* bicúbico, o treinamento em GPU, a avaliação no teste oficial e a inferência em CPU com qualquer foto ou com a webcam.
 
-As duas versões da rede superaram com folga o requisito de 80% de acurácia no teste, com 93,88% sem *upscaling* e 94,10% com *upscaling*. Mantendo fixos a arquitetura, os dados e o protocolo de treino, a comparação mostrou que ampliar as imagens por interpolação bicúbica não trouxe ganho significativo e triplicou o tempo de treino.
+As duas versões da rede superaram com folga o requisito de 80% de acurácia no teste, com 94,82% sem *upscaling* e 94,78% com *upscaling*. Mantendo fixos a arquitetura, os dados e o protocolo de treino, a comparação mostrou que ampliar as imagens por interpolação bicúbica não trouxe ganho significativo e deixou o treino 3,2 vezes mais lento. O mesmo resultado apareceu com a primeira versão da rede.
 
 Na demonstração, a camiseta e o tênis foram reconhecidos em fotos reais e pela webcam, mas objetos fora das 10 classes também recebem uma delas.
 

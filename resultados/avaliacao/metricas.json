@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-03T23:24:38",
+  "gerado_em": "2026-12-06T09:07:27",
   "backend": "torch",
   "dispositivo": "CPU",
   "n_teste": 10000,
@@ -19,105 +19,105 @@
     "28": {
       "condicao": "Sem upscaling (28×28)",
       "entrada": "28x28x1",
-      "acertos": 9388,
+      "acertos": 9482,
       "total": 10000,
-      "acuracia_teste": 0.9388,
+      "acuracia_teste": 0.9482,
       "ic95": [
-        0.9341019425536079,
-        0.943498057446392
+        0.9438561889403889,
+        0.9525438110596112
       ],
-      "acuracia_validacao": 0.9480000138282776,
-      "f1_macro": 0.938923825639181,
-      "parametros": 289066,
-      "tempo_treino_s": 236.4,
-      "tempo_teste_s": 2.84,
-      "ms_por_imagem": 4.73,
+      "acuracia_validacao": 0.9524999856948853,
+      "f1_macro": 0.9480196858125357,
+      "parametros": 1149514,
+      "tempo_treino_s": 797.0,
+      "tempo_teste_s": 9.65,
+      "ms_por_imagem": 8.16,
       "n_fotos_simuladas": 1000,
-      "acuracia_fotos_simuladas": 0.916,
-      "acuracia_mesma_amostra_original": 0.935,
+      "acuracia_fotos_simuladas": 0.925,
+      "acuracia_mesma_amostra_original": 0.957,
       "principais_confusoes": [
-        {
-          "real": "Camiseta",
-          "previsto": "Camisa",
-          "quantidade": 83
-        },
         {
           "real": "Camisa",
           "previsto": "Camiseta",
-          "quantidade": 74
+          "quantidade": 72
+        },
+        {
+          "real": "Camiseta",
+          "previsto": "Camisa",
+          "quantidade": 61
         },
         {
           "real": "Camisa",
           "previsto": "Casaco",
-          "quantidade": 50
+          "quantidade": 47
+        },
+        {
+          "real": "Bota",
+          "previsto": "Tênis",
+          "quantidade": 32
         },
         {
           "real": "Pulôver",
-          "previsto": "Camisa",
-          "quantidade": 46
-        },
-        {
-          "real": "Casaco",
-          "previsto": "Camisa",
-          "quantidade": 44
+          "previsto": "Casaco",
+          "quantidade": 32
         }
       ]
     },
     "56": {
       "condicao": "Com upscaling bicúbico (56×56)",
       "entrada": "56x56x1",
-      "acertos": 9410,
+      "acertos": 9478,
       "total": 10000,
-      "acuracia_teste": 0.941,
+      "acuracia_teste": 0.9478,
       "ic95": [
-        0.93638175584881,
-        0.9456182441511899
+        0.9434403695723605,
+        0.9521596304276394
       ],
-      "acuracia_validacao": 0.9476666450500488,
-      "f1_macro": 0.9409424289692373,
-      "parametros": 289066,
-      "tempo_treino_s": 698.7,
-      "tempo_teste_s": 11.75,
-      "ms_por_imagem": 6.11,
+      "acuracia_validacao": 0.953000009059906,
+      "f1_macro": 0.9476821409117739,
+      "parametros": 1149514,
+      "tempo_treino_s": 2559.1,
+      "tempo_teste_s": 38.47,
+      "ms_por_imagem": 14.77,
       "n_fotos_simuladas": 1000,
-      "acuracia_fotos_simuladas": 0.925,
-      "acuracia_mesma_amostra_original": 0.943,
+      "acuracia_fotos_simuladas": 0.927,
+      "acuracia_mesma_amostra_original": 0.957,
       "principais_confusoes": [
-        {
-          "real": "Camiseta",
-          "previsto": "Camisa",
-          "quantidade": 81
-        },
         {
           "real": "Camisa",
           "previsto": "Camiseta",
-          "quantidade": 71
+          "quantidade": 80
+        },
+        {
+          "real": "Camiseta",
+          "previsto": "Camisa",
+          "quantidade": 67
         },
         {
           "real": "Camisa",
           "previsto": "Casaco",
-          "quantidade": 51
-        },
-        {
-          "real": "Bota",
-          "previsto": "Tênis",
           "quantidade": 38
         },
         {
           "real": "Pulôver",
-          "previsto": "Camisa",
-          "quantidade": 36
+          "previsto": "Casaco",
+          "quantidade": 34
+        },
+        {
+          "real": "Camisa",
+          "previsto": "Pulôver",
+          "quantidade": 30
         }
       ]
     }
   },
   "comparacao": {
-    "diferenca_pp": 0.21999999999999797,
-    "so_28_acerta": 183,
-    "so_56_acerta": 205,
-    "ambos_acertam": 9205,
-    "ambos_erram": 407,
-    "mesma_previsao": 0.9572,
-    "p_valor_mcnemar": 0.28635854073588557
+    "diferenca_pp": -0.0400000000000067,
+    "so_28_acerta": 150,
+    "so_56_acerta": 146,
+    "ambos_acertam": 9332,
+    "ambos_erram": 372,
+    "mesma_previsao": 0.9665,
+    "p_valor_mcnemar": 0.8616111353233314
   }
 }
