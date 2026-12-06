@@ -21,6 +21,7 @@ import json
 import math
 import os
 import time
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -115,12 +116,20 @@ def principais_confusoes(matriz: np.ndarray, quantidade: int = 5) -> list[dict]:
 
 def carregar_modelo(tamanho: int, pasta: str | Path = PASTA_MODELOS):
     """Carrega o checkpoint de uma resolução e confere o formato de entrada."""
-    import keras
+    from .modelo import criar_cnn
 
     caminho = Path(pasta) / f"cnn_{tamanho}.keras"
     if not caminho.exists():
         raise FileNotFoundError(f"Checkpoint não encontrado: {caminho}")
-    modelo = keras.models.load_model(caminho)
+    # Não usa keras.models.load_model: os .keras foram salvos com o Keras 3.15, cujo config traz
+    # argumentos (input_axes no GlorotUniform, renorm no BatchNorm) que versões anteriores, como
+    # a do Colab, recusam. Monta a mesma rede com criar_cnn e carrega só os pesos do arquivo;
+    # se a arquitetura não bater, load_weights falha.
+    with zipfile.ZipFile(caminho) as z:
+        camadas = json.loads(z.read("config.json"))["config"]["layers"]
+    filtros = [c["config"]["filters"] for c in camadas if c["class_name"] == "Conv2D"][::2]
+    modelo = criar_cnn(tamanho, filtros=tuple(filtros))
+    modelo.load_weights(caminho)
     if tuple(modelo.input_shape[1:]) != (tamanho, tamanho, 1):
         raise ValueError(f"{caminho} espera {modelo.input_shape[1:]}, e não {(tamanho, tamanho, 1)}.")
     return modelo

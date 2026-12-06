@@ -60,6 +60,20 @@ class MetricasTests(unittest.TestCase):
                          [("Camisa", "Camiseta", 30), ("Casaco", "Pulôver", 20)])
 
 
+class CarregarModeloTests(unittest.TestCase):
+    def test_mesmas_previsoes_que_load_model(self):
+        # carregar_modelo remonta a rede com criar_cnn (compatível com Keras < 3.15, como no Colab);
+        # os pesos e as previsões têm de ser os mesmos do checkpoint lido pelo load_model.
+        import keras
+        from src.avaliacao import PASTA_MODELOS, carregar_modelo
+        x = np.random.default_rng(0).random((4, 56, 56, 1), dtype=np.float32)
+        for t in (28, 56):
+            original = keras.models.load_model(Path(PASTA_MODELOS) / f"cnn_{t}.keras")
+            entrada = x[:, :t, :t]
+            np.testing.assert_allclose(keras.ops.convert_to_numpy(carregar_modelo(t)(entrada, training=False)),
+                                       keras.ops.convert_to_numpy(original(entrada, training=False)), atol=1e-6)
+
+
 class AdaptacaoTests(unittest.TestCase):
     def test_imagem_da_base_passa_sem_alteracao(self):
         imagem = np.zeros((28, 28), np.uint8)
